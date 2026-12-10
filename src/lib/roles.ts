@@ -1,7 +1,3 @@
-/**
- * Roles mirror the Prisma `Role` enum. Kept as a plain union so policy logic
- * can be unit-tested without a database or generated client.
- */
 export const ROLES = [
   'CONSUMER',
   'CLINIC_DOCTOR',
@@ -12,6 +8,10 @@ export const ROLES = [
 ] as const
 
 export type Role = (typeof ROLES)[number]
+
+export function isRole(value: string): value is Role {
+  return (ROLES as readonly string[]).includes(value)
+}
 
 export const ROLE_LABEL: Record<Role, string> = {
   CONSUMER: 'Patient',

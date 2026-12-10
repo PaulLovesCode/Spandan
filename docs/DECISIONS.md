@@ -155,3 +155,13 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 **Decision:** The app connects as a non-superuser role that owns the tables (`FORCE RLS` applies); each request runs inside `withOrg()`, which sets `app.current_org` transaction-locally. With no setting the comparison is `NULL`, so queries return no rows. Docker and CI both create the role as `NOSUPERUSER`.
 **Consequences:** Any query path that skips `withOrg` fails closed and returns nothing — the tenancy test asserts this. Migrations and seeds must also run under a scope when they touch PHI.
 
+---
+
+## ADR-018 — Native form primitives before shadcn/ui
+
+**Date:** 2026-12-11 · **Status:** accepted
+**Context:** T-001 named shadcn/ui as the baseline. The first interactive screen is a two-field sign-in form; shadcn would add dependencies and generated components without changing behaviour.
+**Decision:** The sign-in form uses native `form`, `input`, `label`, and `button` elements styled with the existing tokens. shadcn/ui is added when a composite component (dialog, combobox, toast) is actually needed, not before.
+**Consequences:** No generated `components/ui` yet; every interactive element must still meet the T-001 accessibility criteria. This is a deliberate deferral, not a rejection.
+
+

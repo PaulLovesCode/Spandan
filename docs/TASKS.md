@@ -21,7 +21,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-001 — App scaffold and design tokens
 
-`[P0]` · **Status: shell and tokens done (2026-12-11); shadcn/ui and toast arrive with the first interactive screen (T-003).**
+`[P0]` · **Status: shell and tokens done (2026-12-11); native accessible form primitives used for sign-in, shadcn/ui deferred (ADR-018).**
 
 - Next.js app, TypeScript strict, Tailwind, shadcn/ui baseline.
 - Tokens: colour (including triage red/amber/green/grey), type scale, spacing, radii, focus ring.
@@ -46,7 +46,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-003 — Auth, roles, and sessions
 
-`[P0]` · **Status: in progress (2026-12-11) — Better Auth configured; screens, org resolution, and route guards pending.**
+`[P0]` · **Status: in progress (2026-12-11) — OTP sign-in, sessions, org/role resolution, and route guards done and smoke-tested; invitations need an email provider; API guard helper lands with the first API route.**
 
 - Email OTP sign-up/sign-in; session cookie httpOnly + secure.
 - Roles: consumer, clinic_doctor, lab_operator, lab_admin, cardiologist, admin.

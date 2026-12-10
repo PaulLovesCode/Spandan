@@ -1,23 +1,77 @@
 import { randomUUID } from 'node:crypto'
 import { prisma } from '../src/lib/db'
 import { withOrg } from '../src/lib/scope'
+import type { Role } from '../src/lib/roles'
 
-// Synthetic seed only (docs/AGENTS.md §6). Names, references, and dates are
-// invented; no real patient data, phone numbers, or identifiers.
+// Synthetic seed only (docs/AGENTS.md §6). Names, references, and emails are
+// invented; the `.test` domain is reserved and cannot receive mail.
+const LAB_ORG_ID = '11111111-1111-4111-8111-111111111111'
+const CLINIC_ORG_ID = '22222222-2222-4222-8222-222222222222'
+const CONSUMER_ORG_ID = '33333333-3333-4333-8333-333333333333'
+
 const ORGS = [
   {
-    id: '11111111-1111-4111-8111-111111111111',
+    id: LAB_ORG_ID,
     name: 'Synthetic Diagnostics Lab',
     type: 'LAB' as const,
   },
-  { id: '22222222-2222-4222-8222-222222222222', name: 'Synthetic Clinic', type: 'CLINIC' as const },
+  {
+    id: CLINIC_ORG_ID,
+    name: 'Synthetic Clinic',
+    type: 'CLINIC' as const,
+  },
+  {
+    id: CONSUMER_ORG_ID,
+    name: 'Synthetic Consumer Space',
+    type: 'INTERNAL' as const,
+  },
+]
+
+const USERS: { id: string; email: string; name: string; orgId: string; role: Role }[] = [
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    email: 'doctor@example.test',
+    name: 'Synthetic Clinic Doctor',
+    orgId: CLINIC_ORG_ID,
+    role: 'CLINIC_DOCTOR',
+  },
+  {
+    id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    email: 'operator@example.test',
+    name: 'Synthetic Lab Operator',
+    orgId: LAB_ORG_ID,
+    role: 'LAB_OPERATOR',
+  },
+  {
+    id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    email: 'labadmin@example.test',
+    name: 'Synthetic Lab Admin',
+    orgId: LAB_ORG_ID,
+    role: 'LAB_ADMIN',
+  },
+  {
+    id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    email: 'cardiologist@example.test',
+    name: 'Synthetic Cardiologist',
+    orgId: CLINIC_ORG_ID,
+    role: 'CARDIOLOGIST',
+  },
+  {
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    email: 'patient@example.test',
+    name: 'Synthetic Patient',
+    orgId: CONSUMER_ORG_ID,
+    role: 'CONSUMER',
+  },
 ]
 
 async function main() {
+  await prisma.user.deleteMany({ where: { id: { in: USERS.map((u) => u.id) } } })
   for (const org of ORGS) await prisma.organisation.deleteMany({ where: { id: org.id } })
 
   for (const [index, org] of ORGS.entries()) {
     await prisma.organisation.create({ data: org })
+    if (org.type === 'INTERNAL') continue
 
     await withOrg(org.id, async (tx) => {
       const patient = await tx.patient.create({
@@ -52,7 +106,19 @@ async function main() {
     })
   }
 
-  console.info(`Seeded ${ORGS.length} organisations with synthetic patients and studies.`)
+  for (const user of USERS) {
+    await prisma.user.create({
+      data: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        emailVerified: true,
+        memberships: { create: { orgId: user.orgId, role: user.role } },
+      },
+    })
+  }
+
+  console.info(`Seeded ${ORGS.length} organisations, ${USERS.length} users, synthetic data only.`)
 }
 
 main()

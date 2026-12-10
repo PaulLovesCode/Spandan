@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Link from 'next/link'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -26,9 +27,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="border-b border-line bg-surface">
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3">
             <span className="text-lg font-semibold tracking-tight">Spandan</span>
-            <span className="text-right text-xs text-ink-muted sm:text-sm">
-              AI-assisted ECG analysis · not a diagnosis
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="hidden text-right text-xs text-ink-muted sm:inline sm:text-sm">
+                AI-assisted ECG analysis · not a diagnosis
+              </span>
+              <Link href="/sign-in" className="rounded border border-line px-3 py-1.5 text-sm">
+                Sign in
+              </Link>
+            </div>
           </div>
         </header>
         <main id="main" className="mx-auto w-full max-w-5xl px-4 py-8">

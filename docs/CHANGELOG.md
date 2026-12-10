@@ -1,4 +1,27 @@
-## 2026-12-11 — Phase 4 foundation
+## 2026-12-11 — Auth, sessions, and route guards
+
+**What changed**
+
+- Better Auth email OTP wired end to end: auth route handler, two-step sign-in screen, seeded
+  synthetic users, 8-hour database sessions.
+- Org and role resolution (`getAuthContext`) plus `requireRoute` guards for `/clinic`, `/lab`,
+  `/review`, `/consumer`, `/admin`. Wrong role returns 404, not 403.
+- OTP endpoints rate-limited (5 attempts per minute per client).
+- Tests: route access per role × route, plus a live smoke test of send OTP → verify → guarded page.
+
+**Why**
+
+- T-003. Route access is separate from the action matrix because a consumer may read their own
+  study without being allowed into the clinic workspace.
+
+**Still risky**
+
+- Invitations are not built; adding staff needs a manual DB insert or a seed until an email provider
+  is chosen.
+- No API routes exist yet, so the API-side policy helper is unexercised.
+- OTP delivery is still the dev console. Production throws instead of silently failing.
+- Multi-org users resolve to their oldest membership until an org switcher exists.
+
 
 **What changed**
 

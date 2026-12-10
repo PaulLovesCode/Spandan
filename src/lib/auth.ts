@@ -12,6 +12,15 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 8,
     updateAge: 60 * 30,
   },
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 60,
+    customRules: {
+      '/sign-in/email-otp': { window: 60, max: 5 },
+      '/email-otp/send-verification-otp': { window: 60, max: 5 },
+    },
+  },
   plugins: [
     emailOTP({
       otpLength: 6,
