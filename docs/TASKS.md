@@ -1,0 +1,358 @@
+# Tasks
+
+Ordered backlog. Status is noted at the top of each task. Phase 4 begins only after Gate 1.
+Every task lists acceptance criteria that a reviewer can check without reading the implementation. Tests are part of the task, not a follow-up.
+
+Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or partner first.
+
+---
+
+## T-000 — Repository and CI
+
+`[P0]` · **Status: done (2026-12-11).**
+
+- `git init`, `.gitignore` for Node + Python + secrets, first commit.
+- GitHub Actions: typecheck, lint, test, build on push and PR.
+- Branch protection note in README.
+
+**AC:** a fresh clone runs `pnpm install && pnpm test` green; CI fails on a deliberate type error; no secret is committed.
+
+---
+
+## T-001 — App scaffold and design tokens
+
+`[P0]` · **Status: shell and tokens done (2026-12-11); shadcn/ui and toast arrive with the first interactive screen (T-003).**
+
+- Next.js app, TypeScript strict, Tailwind, shadcn/ui baseline.
+- Tokens: colour (including triage red/amber/green/grey), type scale, spacing, radii, focus ring.
+- Base layout: header, container, empty states, error boundary, toast.
+- Mobile-first; verify at 360 px, 768 px, 1440 px.
+
+**AC:** Lighthouse accessibility ≥ 95 on the shell pages; no horizontal scroll at 360 px; all interactive elements keyboard reachable with a visible focus ring.
+
+---
+
+## T-002 — Database schema and migrations
+
+`[P0]` · **Status: done (2026-12-11).**
+
+- Prisma schema per `ARCHITECTURE.md §3`; migration applies on a clean database.
+- `org_id` on every PHI table; RLS enabled and tested.
+- Seed script with synthetic patients/studies only.
+
+**AC:** migration from empty DB succeeds in CI; a query as org A cannot read org B's patient (test asserts empty result, not an error); seed data contains no real-looking identifiers.
+
+---
+
+## T-003 — Auth, roles, and sessions
+
+`[P0]`
+
+- Email OTP sign-up/sign-in; session cookie httpOnly + secure.
+- Roles: consumer, clinic_doctor, lab_operator, lab_admin, cardiologist, admin.
+- Org membership; invitation flow for clinic staff.
+- Role-based route guards + API guards.
+
+**AC:** each role can reach only its routes (parametrised test per role × route); OTP endpoint rate-limited; session expiry enforced server-side.
+
+---
+
+## T-004 — Consent gate
+
+`[P0]`
+
+- Consent screen with versioned text; separate research opt-in.
+- DB constraint: a study cannot exist without a consent row.
+- Withdrawal flow; evidence stored (timestamp, version, IP).
+
+**AC:** creating a study without consent throws a typed error surfaced as a 409; withdrawing consent blocks new processing but leaves existing reports readable; consent version is recorded.
+
+---
+
+## T-005 — Audit log
+
+`[P0]`
+
+- Append-only table; app role has no update/delete grant.
+- Write on: login, study create, study read, report read, export, delete, role change, API key use.
+
+**AC:** reading a report writes exactly one audit row; attempting to update an audit row fails at the DB; logs contain no PHI (test scans serialised log output for name/number patterns).
+
+---
+
+## T-006 — Upload UI and validation
+
+`[P0]`
+
+- Drag-and-drop plus camera capture on mobile.
+- Client checks: type, size, page count; server re-checks magic bytes.
+- Progress, retry, and a clear failure reason.
+
+**AC:** a 40 MB file is rejected with a readable message; a `.pdf` renamed from `.exe` is rejected by magic-byte check; upload resumes after a dropped connection.
+
+---
+
+## T-007 — Object storage and signed URLs
+
+`[P0]`
+
+- S3-compatible client with MinIO in dev.
+- UUID keys, no PII, SSE on, EXIF stripped.
+- 5-minute signed read URLs.
+
+**AC:** object key contains no patient identifiers; URL expires (403 after 5 min); EXIF GPS is absent after upload.
+
+---
+
+## T-008 — Queue and worker
+
+`[P0]`
+
+- pg-boss setup; enqueue transactionally with the study row.
+- Per-stage status; max 3 retries; dead-letter visible to admin.
+- Idempotent processing (same study twice → same result, one run).
+
+**AC:** killing the worker mid-job leaves the study recoverable and retried; duplicate enqueue does not duplicate an `analysis_run`.
+
+---
+
+## T-009 — Quality gate
+
+`[P0]`
+
+- Blur (Laplacian variance), skew (Hough), glare mask, resolution, page detected.
+- Thresholds in config with fixtures; reason codes returned, not booleans.
+
+**AC:** fixture set of 20 images (good, blurry, skewed, glared, cropped) yields the expected reason code for each; never returns "analysed" for a blank page.
+
+---
+
+## T-010 — PDF text-layer parser
+
+`[P0]`
+
+- Extract text and layout; locate the measurements block and impression block.
+- Machine-emitted measurement table parsed into `Measurement[]` with `source: "machine"`.
+- Unrecognised layout → `unsupported_layout`, not a partial parse.
+
+**AC:** parses 5 representative Indian machine layouts from fixtures; unknown layout returns the explicit error; no measurement is invented when a field is absent.
+
+---
+
+## T-011 — Image OCR and structured extraction
+
+`[P0]`
+
+- Tesseract for printed text; verbatim text shown for user confirmation.
+- LLM (or rules) extraction into the measurement schema with strict validation.
+- Double-read cross-check: disagreeing value becomes `null` + `needs_confirmation`.
+
+**AC:** a fixture where OCR reads "QTc 470" and extraction says "410" produces `null` and a confirmation prompt, not 410; every number shown with its source.
+
+---
+
+## T-012 — Canonical signal format and parsers
+
+`[P0]`
+
+- JSON schema: leads, sampling rate, units, calibration, duration, provenance.
+- WFDB and CSV parsers. XML/SCP and DICOM return `unsupported` with a clear code.
+
+**AC:** PTB-XL record loads to the canonical form and round-trips lead order and gains; malformed CSV fails with a field-level error.
+
+---
+
+## T-013 — Python ECG analysis service
+
+`[P0]`
+
+- FastAPI service with one endpoint: canonical JSON → findings + confidence + coverage.
+- Measurement engine: rate, RR, PR, QRS, QT/QTc (Bazett + Fridericia), axes, per-lead ST.
+- Model adapter interface with a `stub` implementation returning `cannot_assess`.
+- p95 < 2 s per record.
+
+**AC:** on 20 PTB-XL fixtures, HR is within ±5 bpm of the reported rate; a flatline returns `cannot_assess`; the stub adapter never returns a finding.
+
+---
+
+## T-014 — Triage rules engine
+
+`[P0]`
+
+- Table-driven rules file with version ID.
+- Red rules: STEMI-pattern, VT, severe bradycardia, rapid AF, high-grade AV block.
+- Amber and unknown rules per `REPORT_SPEC.md §3`.
+- Rule version stored on every alert.
+
+**AC:** each red rule has a positive and a negative fixture; a low-quality input never yields green; changing a threshold without bumping the version fails a test.
+
+---
+
+## T-015 — Critical finding flow
+
+`[P0]`
+
+- Full-screen emergency interstitial, blocking other content until acknowledged.
+- "Call 108 / nearest emergency department" copy in all launch languages.
+- Acknowledged state recorded; no way to skip silently.
+
+**AC:** a red fixture from any surface (consumer, clinic, API) produces the emergency state; dismissing it records an audit row; copy matches the compliance source exactly.
+
+---
+
+## T-016 — Report data contract and renderers
+
+`[P0]`
+
+- `ReportPayload` types + zod validation of the persisted JSON.
+- Three renderers from one contract: consumer, clinic, lab.
+- Print CSS at A4; embedded Indic fonts.
+
+**AC:** all ten criteria in `REPORT_SPEC.md §8` are tested; an unverified payload cannot render the reviewer block; a missing measurement renders `—` and never `0`.
+
+---
+
+## T-017 — PDF generation and QR
+
+`[P0]`
+
+- HTML route → Playwright → PDF; text-searchable, < 2 MB.
+- QR token; public provenance page; no clinical content on it.
+
+**AC:** generated PDF text is searchable; QR resolves in < 2 s; provenance page shows review status and nothing clinical; a guessed token returns 404.
+
+---
+
+## T-018 — Wording policy tests
+
+`[P0]`
+
+- Forbidden list: diagnosis, diagnosed, detects, normal ECG, healthy heart, accurate.
+- Required list: disclaimer, unverified label, emergency copy.
+- Scans rendered consumer strings and all locale files.
+
+**AC:** adding "Your ECG is normal" to a locale file fails CI with the file and key named.
+
+---
+
+## T-019 — Clinic patient list and timeline
+
+`[P0]`
+
+- Create/search patients; list with last study and status.
+- Per-patient timeline with severity chips.
+
+**AC:** 500 patients list in < 1 s with pagination; search by name and ref works; no cross-tenant results.
+
+---
+
+## T-020 — Review queue
+
+`[P0]`
+
+- Queue sorted by severity then age; claim/lock; verify/override/reject.
+- Reviewer edits recorded with before/after and reason.
+- Reviewer block written onto the report on verify.
+
+**AC:** two reviewers cannot claim the same case; verify transitions status to `verified` and is irreversible without admin; override preserves the AI value.
+
+---
+
+## T-021 — Lab API v1
+
+`[P0]`
+
+- API keys (hashed, prefixed, revocable, scoped).
+- `POST /studies` with `Idempotency-Key`; `GET` status; webhook with HMAC.
+- OpenAPI spec generated and published; rate limits documented.
+
+**AC:** replaying the same idempotency key returns the original response and creates one study; a tampered webhook signature is rejected by the sample verifier; revoked key returns 401 immediately.
+
+---
+
+## T-022 — Deletion and export
+
+`[P0]`
+
+- Deletion request → 30-day grace → hard delete + object purge + audit receipt.
+- Data export (JSON + PDFs) for the data principal.
+
+**AC:** after purge, no row or object remains for the patient; the receipt lists what was deleted; export completes in < 60 s for a 50-study patient.
+
+---
+
+## T-023 — i18n framework and first translations
+
+`[P1]`
+
+- next-intl, locale routing, typed keys, CI check for missing keys.
+- English + Hindi reviewed by a clinician; other locales flagged `draft`.
+
+**AC:** switching locale changes all UI strings; a missing key fails the build; draft locales show a visible "translation in progress" note.
+
+---
+
+## T-024 — Accessibility pass
+
+`[P1]`
+
+- WCAG 2.2 AA audit of all consumer and clinic screens.
+- Colour-blind simulation on triage; screen-reader pass on the upload and report flows.
+
+**AC:** axe reports zero critical issues on every route; triage is distinguishable in grayscale; keyboard-only user can complete upload → report.
+
+---
+
+## T-025 — Bulk upload
+
+`[P1]`
+
+- Zip or multi-file upload with per-file status table.
+- Partial success allowed; failures downloadable as CSV.
+
+**AC:** 50-file upload yields 50 rows with individual outcomes; a corrupt file does not block the batch.
+
+---
+
+## T-026 — FHIR export
+
+`[P1]` · `[BLOCK]` partner confirmation
+
+- Map report to `DiagnosticReport` + `Observation` per NRCeS profiles.
+- Validate against the IG; ABDM sandbox push behind a flag.
+
+**AC:** output validates against the published profiles; sandbox push succeeds for one fixture; feature is off by default.
+
+---
+
+## T-027 — Waveform digitization spike
+
+`[P1]` · `[BLOCK]` validation criteria
+
+- Offline experiment on the PhysioNet 2024 image set; measured reconstruction error.
+- No product integration until error thresholds are agreed with a clinician.
+
+**AC:** a written report with per-lead error distributions and an explicit go/no-go recommendation.
+
+---
+
+## T-028 — Operations runbook
+
+`[P0]`
+
+- Backup/restore drill, incident template, on-call expectations, key rotation.
+- Health endpoint, structured logs, queue depth and failure-rate metrics.
+
+**AC:** restore from backup into a scratch environment documented and executed once; a simulated worker outage produces an alert within 5 minutes.
+
+---
+
+## T-029 — Legal and clinical sign-off pack
+
+`[P0]` · `[BLOCK]`
+
+- Intended-use statement, disclaimer set, consent texts, retention policy.
+- Triage threshold sign-off sheet.
+- Device-classification opinion request.
+
+**AC:** every item in `COMPLIANCE.md §9` has an owner, a document, and a date.

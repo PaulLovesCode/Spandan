@@ -1,0 +1,157 @@
+# Decision log
+
+Append-only. One entry per decision that is expensive to reverse. Status: `proposed` → `accepted` → `superseded`.
+
+---
+
+## ADR-001 — Clinical decision support, not diagnosis
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** A diagnostic claim triggers CDSCO device obligations and creates a duty of accuracy we cannot meet without Indian validation data.
+**Decision:** Every output is "AI-assisted analysis" with a mandatory clinician review step. No surface ever states a diagnosis.
+**Consequences:** Reports need three states (`draft`, `ai_only`, `verified`). Wording becomes a tested artefact. Marketing is constrained. Regulatory surface is materially smaller.
+
+---
+
+## ADR-002 — Consumer path is OCR-first, waveform analysis later
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** Digitizing a photographed waveform is error-prone in ways that can invent ST changes; reading the machine's printed interpretation is a much smaller failure surface.
+**Decision:** MVP consumer flow reads the printed report text. Waveform digitization ships behind a feature flag in v2, only after validation.
+**Consequences:** Faster launch, lower risk. We do not serve users whose report has no printed interpretation.
+
+---
+
+## ADR-003 — Next.js monolith + one Python service
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** Three surfaces share one pipeline and one report renderer; ML needs Python.
+**Decision:** One Next.js app (UI + REST API), one FastAPI service (signal analysis), one worker process (Node). No microservice split, no monorepo tooling.
+**Consequences:** Two languages, one deployable boundary each. Shared types are duplicated deliberately rather than generated.
+
+---
+
+## ADR-004 — pg-boss over Redis/BullMQ
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** Job volume is low (≤ 1,000/day at launch) and every job follows a DB write.
+**Decision:** Queue in Postgres via pg-boss.
+**Consequences:** Transactional enqueue, one less service to operate and secure (matters when the DB holds PHI). Throughput ceiling around a few thousand jobs/min is far above our needs.
+
+---
+
+## ADR-005 — Playwright for PDF rendering
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** Reports must be pixel-consistent, multilingual, and text-searchable.
+**Decision:** Render a server-side HTML route and print to PDF with Chromium via Playwright.
+**Consequences:** One dependency already needed for e2e tests; full CSS control; fonts must be embedded for Indic scripts. Adds ~300 MB to the image.
+
+---
+
+## ADR-006 — Better Auth for sessions, orgs, and API keys
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** Four auth concerns (session, role, tenant, API key) are individually easy to get wrong.
+**Decision:** Use Better Auth with email OTP and its organisation/API-key features, self-hosted.
+**Consequences:** No per-MAU cost and no PHI leaving the region. Email OTP needs a mail provider — paid service, needs approval. Fallback if the plugin set disappoints: Auth.js + hand-rolled keys.
+
+---
+
+## ADR-007 — Tenant isolation in the database, not only in code
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** One missed `where org_id = ?` is a cross-tenant health-data leak.
+**Decision:** `org_id` on every PHI row plus PostgreSQL RLS policies; app role cannot bypass.
+**Consequences:** Every query runs under a scoped role; migrations and background jobs must set the tenant context explicitly. Slightly slower, much safer.
+
+---
+
+## ADR-008 — Analysis outputs are immutable and versioned
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** The reviewer must be able to see exactly what the AI said when they made a decision.
+**Decision:** `analysis_run` + `analysis_finding` rows are insert-only and reference a `model_version`. Re-analysis creates a new run.
+**Consequences:** Storage grows; no destructive updates; audit and model evaluation become possible.
+
+---
+
+## ADR-009 — Health data stays in India
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** DPDP allows transfer by default but the Government may restrict it; trust is also a selling point.
+**Decision:** Single region in India. No PHI in third-party analytics, error trackers, or cloud LLM calls by default.
+**Consequences:** Some tooling (error tracking, LLM features) must be self-hosted or dropped. Vendor choice narrows.
+
+---
+
+## ADR-010 — Triage is table-driven and clinician-owned
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** Thresholds will change as clinicians review real cases, and they must be auditable.
+**Decision:** Rules live in a versioned data file with unit tests per rule; a clinician signs off on each version; the version ID is stored on every alert.
+**Consequences:** No thresholds buried in `if` statements. A rule change is a reviewed diff, not a code refactor.
+
+---
+
+## ADR-011 — Canonical signal JSON at the service boundary
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** Inputs are WFDB, CSV, XML/SCP, DICOM, PDF, and images.
+**Decision:** Everything is normalised to one JSON schema (leads, sampling rate, units, calibration, provenance) before analysis. Parsers are dumb; analysis is input-agnostic.
+**Consequences:** One place to add a format; one place to test. Lossy conversions must be recorded in `provenance`.
+
+---
+
+## ADR-012 — No model accuracy claims until Indian validation exists
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** Public datasets are German, US, and Chinese. Published performance does not transfer.
+**Decision:** No number appears in product copy, pitch decks, or the site. The model card states the datasets used and the absence of Indian validation.
+**Consequences:** Harder sales conversation, impossible to lose one to an inflated claim. Model evaluation still runs internally.
+
+---
+
+## ADR-013 — One wording policy module gates all copy
+
+**Date:** 2026-12-10 · **Status:** proposed
+**Context:** Diagnostic language creeps in through marketing, error messages, and translations.
+**Decision:** A single module defines forbidden and required phrases; unit tests scan rendered consumer strings and translations.
+**Consequences:** Copy changes can fail CI. That is the point.
+
+---
+
+## ADR-014 — graphify for code architecture, Mermaid for design diagrams
+
+**Date:** 2026-12-10 · **Status:** accepted
+**Context:** graphify builds a knowledge graph from files and needs a real codebase to be useful; before Phase 4 there are only documents.
+**Decision:** Mermaid in `ARCHITECTURE.md` now; run graphify on the repository after Phase 3 and before each major review, committing `graphify-out/GRAPH_REPORT.md`.
+**Consequences:** Architecture diagrams stay reviewable in a PR; the graph adds cross-file discovery later.
+
+---
+
+## ADR-015 — ponytail as the default engineering discipline
+
+**Date:** 2026-12-10 · **Status:** accepted
+**Context:** The brief is ambitious and the default failure mode is a large half-built platform.
+**Decision:** ponytail level `full`: smallest change that fully solves the task, no speculative abstractions, every shortcut recorded as a `shortcut:` comment.
+**Consequences:** Some "obvious" infrastructure (Redis, monorepo, design-system package) is deliberately absent until a real need appears. Reviewers may need to defend additions.
+
+---
+
+## ADR-016 — Pin exact versions on scaffold
+
+**Date:** 2026-12-11 · **Status:** accepted
+**Context:** The scaffold picked the current stable versions, and a few major versions were deliberately avoided.
+**Decision:** Next 16.5.1, React 19.3.1, Prisma 6.19.3 (not 7/8-rc), Better Auth 1.7.30, Zod 4.6.7, Tailwind 4.3.5, Vitest 5.1.2, ESLint 10.16.0 with typescript-eslint 8.75.0, TypeScript 5.9.3, pnpm 12.9.1, Postgres 16. Versions are pinned in `package.json` and `pnpm-lock.yaml`.
+**Consequences:** Upgrades are explicit changes. ESLint 10 needs typescript-eslint ≥ 8.75; older releases crash at startup.
+
+---
+
+## ADR-017 — RLS via a non-superuser role and `app.current_org`
+
+**Date:** 2026-12-11 · **Status:** accepted
+**Context:** ADR-007 requires Postgres RLS on every PHI table. Postgres superusers bypass RLS even with `FORCE ROW LEVEL SECURITY`, so a superuser app role would make the tenancy test pass while leaking data.
+**Decision:** The app connects as a non-superuser role that owns the tables (`FORCE RLS` applies); each request runs inside `withOrg()`, which sets `app.current_org` transaction-locally. With no setting the comparison is `NULL`, so queries return no rows. Docker and CI both create the role as `NOSUPERUSER`.
+**Consequences:** Any query path that skips `withOrg` fails closed and returns nothing — the tenancy test asserts this. Migrations and seeds must also run under a scope when they touch PHI.
+
