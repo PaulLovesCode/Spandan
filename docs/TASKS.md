@@ -46,7 +46,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-003 — Auth, roles, and sessions
 
-`[P0]`
+`[P0]` · **Status: in progress (2026-12-11) — Better Auth configured; screens, org resolution, and route guards pending.**
 
 - Email OTP sign-up/sign-in; session cookie httpOnly + secure.
 - Roles: consumer, clinic_doctor, lab_operator, lab_admin, cardiologist, admin.
