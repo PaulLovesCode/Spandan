@@ -28,7 +28,6 @@ model User {
 
   createdPatients Patient[]  @relation("PatientCreatedBy")
   consentsGiven   Consent[]  @relation("ConsentSubject")
-  auditEvents     AuditEvent[]
   reviews         ReviewDecision[]
 
   @@map("user")
@@ -110,7 +109,6 @@ model Organisation {
   patients    Patient[]
   studies     EcgStudy[]
   consents    Consent[]
-  auditEvents AuditEvent[]
   reviews     ReviewDecision[]
 
   @@map("organisation")
@@ -255,6 +253,8 @@ model ReviewDecision {
 
 model AuditEvent {
   id          String   @id @default(uuid())
+  // Deliberately not foreign keys: audit rows are immutable, so deleting an
+  // org or user must never cascade into (and rewrite) the history.
   orgId       String?
   actorUserId String?
   actorType   String
@@ -265,9 +265,6 @@ model AuditEvent {
   ip          String?
   userAgent   String?
   createdAt   DateTime @default(now())
-
-  org   Organisation? @relation(fields: [orgId], references: [id], onDelete: SetNull)
-  actor User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([orgId, createdAt])
   @@index([action, createdAt])

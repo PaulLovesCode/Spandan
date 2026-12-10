@@ -164,4 +164,13 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 **Decision:** The sign-in form uses native `form`, `input`, `label`, and `button` elements styled with the existing tokens. shadcn/ui is added when a composite component (dialog, combobox, toast) is actually needed, not before.
 **Consequences:** No generated `components/ui` yet; every interactive element must still meet the T-001 accessibility criteria. This is a deliberate deferral, not a rejection.
 
+---
+
+## ADR-019 — Database-enforced consent and audit immutability
+
+**Date:** 2026-12-11 · **Status:** accepted
+**Context:** App-level checks can be bypassed by a new code path, a migration, or a direct SQL session. Consent and audit history are the two records a regulator will ask for.
+**Decision:** A trigger on `ecg_study` rejects inserts unless the consent is `ANALYSIS`, belongs to the same org and patient, and is not withdrawn. A trigger on `audit_event` rejects UPDATE, DELETE, and TRUNCATE; audit rows have no foreign keys, so deleting an org or user cannot cascade into history.
+**Consequences:** Corrections to audit data become new rows. Retention and purge jobs need an elevated role that is not the app role. The consent trigger runs under the caller's RLS scope, so study inserts must go through `withOrg`.
+
 

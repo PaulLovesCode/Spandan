@@ -2,6 +2,8 @@ import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { emailOTP } from 'better-auth/plugins'
 import { prisma } from './db'
+import { withOrg } from './scope'
+import { writeAudit } from './audit'
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
@@ -19,6 +21,36 @@ export const auth = betterAuth({
     customRules: {
       '/sign-in/email-otp': { window: 60, max: 5 },
       '/email-otp/send-verification-otp': { window: 60, max: 5 },
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        after: async (session) => {
+          try {
+            const membership = await prisma.membership.findFirst({
+              where: { userId: session.userId },
+            })
+            if (!membership) return
+            await withOrg(membership.orgId, (tx) =>
+              writeAudit(
+                tx,
+                { orgId: membership.orgId, userId: session.userId },
+                {
+                  action: 'auth.login',
+                  targetType: 'session',
+                  targetId: session.id,
+                  ip: session.ipAddress ?? null,
+                  userAgent: session.userAgent ?? null,
+                },
+              ),
+            )
+          } catch {
+            // Never echo identifiers from a failed audit write.
+            console.error('[audit] could not write login event')
+          }
+        },
+      },
     },
   },
   plugins: [

@@ -1,3 +1,30 @@
+## 2026-12-11 — Consent gate and audit log
+
+**What changed**
+
+- Versioned consent copy (`src/lib/consent-text.ts`), analysis and research opt-ins kept separate.
+  Consumer consent screen under `/consumer/consent` with grant and withdrawal; evidence records
+  version, IP, and user agent.
+- Database guard: inserting a study now requires an active `ANALYSIS` consent for the same org and
+  patient. Withdrawal blocks new studies; existing rows stay readable.
+- Audit writer plus append-only DB trigger (UPDATE, DELETE, and TRUNCATE all rejected). Login events
+  are written from the Better Auth session hook; consent grant/withdraw events from the action.
+- Audit rows no longer have foreign keys, so deleting an org or user cannot alter history.
+- Tests: 23 total, including audit immutability, metadata contains no email/phone shapes, and the
+  consent guard rejects withdrawn or mismatched consent.
+
+**Why**
+
+- T-004 and T-005. Both are safety invariants that must live in the database, not only in actions.
+
+**Still risky**
+
+- The typed `409 consent_missing` response arrives with the first study-creation endpoint.
+- Only login and consent events are written so far; study/report/export/delete/role/API-key events
+  land with those features.
+- Study consent matching allows a consent with no `patientId` (consumer consent) to cover any
+  patient in the same org. Tighten once consumer uploads bind a patient row.
+
 ## 2026-12-11 — Auth, sessions, and route guards
 
 **What changed**
@@ -22,6 +49,7 @@
 - OTP delivery is still the dev console. Production throws instead of silently failing.
 - Multi-org users resolve to their oldest membership until an org switcher exists.
 
+## 2026-12-11 — Phase 4 foundation
 
 **What changed**
 

@@ -59,7 +59,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-004 — Consent gate
 
-`[P0]`
+`[P0]` · **Status: in progress (2026-12-11) — versioned consent screen, separate research opt-in, withdrawal, evidence capture, and the DB-level study guard are done. The typed 409 is returned when the first study-creation endpoint exists.**
 
 - Consent screen with versioned text; separate research opt-in.
 - DB constraint: a study cannot exist without a consent row.
@@ -71,7 +71,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-005 — Audit log
 
-`[P0]`
+`[P0]` · **Status: in progress (2026-12-11) — append-only writer, DB trigger, consent events, and login events done. Study/report/export/delete/role/API-key events land with those features.**
 
 - Append-only table; app role has no update/delete grant.
 - Write on: login, study create, study read, report read, export, delete, role change, API key use.
