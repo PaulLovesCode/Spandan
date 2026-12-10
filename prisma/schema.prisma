@@ -1,0 +1,275 @@
+// Data model: docs/ARCHITECTURE.md §3.
+// Tenancy: every PHI row carries orgId. Row-level security is a follow-up
+// (docs/TASKS.md T-032); until then org scoping is enforced in src/lib/db.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Better Auth ----------
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions    Session[]
+  accounts    Account[]
+  memberships Membership[]
+
+  createdPatients Patient[]  @relation("PatientCreatedBy")
+  consentsGiven   Consent[]  @relation("ConsentSubject")
+  auditEvents     AuditEvent[]
+  reviews         ReviewDecision[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---------- Tenancy ----------
+
+enum OrgType {
+  LAB
+  CLINIC
+  INTERNAL
+}
+
+enum Role {
+  CONSUMER
+  CLINIC_DOCTOR
+  LAB_OPERATOR
+  LAB_ADMIN
+  CARDIOLOGIST
+  ADMIN
+}
+
+model Organisation {
+  id        String   @id @default(uuid())
+  name      String
+  type      OrgType
+  createdAt DateTime @default(now())
+
+  memberships Membership[]
+  patients    Patient[]
+  studies     EcgStudy[]
+  consents    Consent[]
+  auditEvents AuditEvent[]
+  reviews     ReviewDecision[]
+
+  @@map("organisation")
+}
+
+model Membership {
+  id        String   @id @default(uuid())
+  userId    String
+  orgId     String
+  role      Role
+  createdAt DateTime @default(now())
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org  Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@index([orgId])
+  @@map("membership")
+}
+
+// ---------- Clinical data ----------
+
+enum Sex {
+  FEMALE
+  MALE
+  OTHER
+  UNKNOWN
+}
+
+model Patient {
+  id         String   @id @default(uuid())
+  orgId      String
+  fullName   String
+  ageYears   Int?
+  sex        Sex      @default(UNKNOWN)
+  phone      String?
+  externalRef String?
+  createdBy  String?
+  createdAt  DateTime @default(now())
+
+  org      Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  creator  User?        @relation("PatientCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  consents Consent[]
+  studies  EcgStudy[]
+
+  @@index([orgId, createdAt])
+  @@index([orgId, fullName])
+  @@map("patient")
+}
+
+enum ConsentPurpose {
+  ANALYSIS
+  RESEARCH
+  ABDM_SHARE
+}
+
+model Consent {
+  id             String         @id @default(uuid())
+  orgId          String
+  patientId      String?
+  subjectUserId  String?
+  purpose        ConsentPurpose
+  version        String
+  grantedAt      DateTime       @default(now())
+  withdrawnAt    DateTime?
+  evidence       Json
+
+  org     Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  patient Patient?     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  subject User?        @relation("ConsentSubject", fields: [subjectUserId], references: [id], onDelete: SetNull)
+  studies EcgStudy[]
+
+  @@index([orgId, purpose])
+  @@index([patientId])
+  @@map("consent")
+}
+
+enum InputType {
+  WFDB
+  CSV
+  XML_SCP
+  DICOM
+  PDF
+  IMAGE
+}
+
+enum StudyStatus {
+  UPLOADED
+  PROCESSING
+  ANALYSED
+  FAILED
+}
+
+model EcgStudy {
+  id         String      @id @default(uuid())
+  orgId      String
+  patientId  String
+  // Non-nullable on purpose: a study cannot exist without a consent row.
+  consentId  String
+  inputType  InputType
+  status     StudyStatus @default(UPLOADED)
+  capturedAt DateTime?
+  createdAt  DateTime    @default(now())
+
+  org     Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  patient Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  consent Consent      @relation(fields: [consentId], references: [id], onDelete: Restrict)
+  reviews ReviewDecision[]
+
+  @@index([orgId, createdAt])
+  @@index([patientId, createdAt])
+  @@map("ecg_study")
+}
+
+// ---------- Review ----------
+
+enum ReviewAction {
+  VERIFY
+  OVERRIDE
+  REJECT
+}
+
+model ReviewDecision {
+  id         String       @id @default(uuid())
+  orgId      String
+  studyId    String
+  reviewerId String
+  action     ReviewAction
+  notes      String?
+  decidedAt  DateTime     @default(now())
+
+  org      Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  study    EcgStudy     @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  reviewer User         @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([orgId, decidedAt])
+  @@index([studyId])
+  @@map("review_decision")
+}
+
+// ---------- Audit ----------
+
+model AuditEvent {
+  id          String   @id @default(uuid())
+  orgId       String?
+  actorUserId String?
+  actorType   String
+  action      String
+  targetType  String
+  targetId    String?
+  meta        Json     @default("{}")
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  org   Organisation? @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  actor User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_event")
+}
