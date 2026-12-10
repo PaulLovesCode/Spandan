@@ -1,17 +1,17 @@
 # Graph Report - Spandan  (2026-12-11)
 
 ## Corpus Check
-- 47 files · ~20,488 words
+- 61 files · ~22,334 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 2, .example 1, .toml 1)
 
 ## Summary
-- 375 nodes · 416 edges · 29 communities (22 shown, 7 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.95)
+- 420 nodes · 523 edges · 29 communities (22 shown, 7 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8b95b2fe`
+- Built from commit: `b1b82f6f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,7 +19,7 @@
 - package.json
 - Tasks
 - web
-- policy.ts
+- role-workspace.tsx
 - compilerOptions
 - scope.test.ts
 - Decision log
@@ -34,7 +34,7 @@
 - wording.test.ts
 - Architecture
 - consent.ts
-- layout.tsx
+- session.ts
 - allowBuilds
 - .prettierrc.json
 - Spandan
@@ -42,23 +42,27 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `Tasks` - 31 edges
-2. `Decision log` - 18 edges
+2. `Decision log` - 19 edges
 3. `compilerOptions` - 17 edges
 4. `scripts` - 14 edges
 5. `Roadmap` - 13 edges
-6. `Compliance` - 11 edges
-7. `Architecture` - 10 edges
-8. `PRD — AI-assisted ECG analysis platform (India)` - 9 edges
+6. `RoleWorkspace()` - 12 edges
+7. `Compliance` - 11 edges
+8. `Architecture` - 10 edges
 9. `Report specification` - 9 edges
-10. `Research: AI-assisted ECG analysis for India` - 8 edges
+10. `next` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `2026-12-11 — Auth, sessions, and route guards` --references--> `requireRoute()`  [INFERRED]
+  docs/CHANGELOG.md → src/lib/guards.ts
 - `ADR-017 — RLS via a non-superuser role and `app.current_org`` --references--> `withOrg()`  [INFERRED]
   docs/DECISIONS.md → src/lib/scope.ts
-- `2026-12-11 — Phase 4 foundation` --references--> `withOrg()`  [INFERRED]
+- `2026-12-11 — Auth, sessions, and route guards` --references--> `withOrg()`  [INFERRED]
   docs/CHANGELOG.md → src/lib/scope.ts
 - `main()` --calls--> `withOrg()`  [EXTRACTED]
   prisma/seed.ts → src/lib/scope.ts
+- `AdminPage()` --calls--> `RoleWorkspace()`  [EXTRACTED]
+  src/app/admin/page.tsx → src/components/role-workspace.tsx
 
 ## Import Cycles
 - None detected.
@@ -66,8 +70,8 @@
 ## Communities (29 total, 7 thin omitted)
 
 ### Community 0 - "package.json"
-Cohesion: 0.06
-Nodes (44): dependencies, better-auth@1.7.30, @prisma/client@6.19.3, react@19.3.1, react-dom@19.3.1, zod@4.6.7, devDependencies, eslint@10.16.0 (+36 more)
+Cohesion: 0.07
+Nodes (41): dependencies, better-auth@1.7.30, next@16.5.1, @prisma/client@6.19.3, react-dom@19.3.1, zod@4.6.7, devDependencies, eslint@10.16.0 (+33 more)
 
 ### Community 1 - "Tasks"
 Cohesion: 0.06
@@ -77,17 +81,17 @@ Nodes (31): T-000 — Repository and CI, T-001 — App scaffold and design token
 Cohesion: 0.07
 Nodes (29): BETTER_AUTH_SECRET, BETTER_AUTH_URL, DATABASE_URL, POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, jobs, web (+21 more)
 
-### Community 3 - "policy.ts"
-Cohesion: 0.17
-Nodes (13): vitest@5.1.2, vitest, Action, ACTIONS, assertCan(), assertSameOrg(), can(), MATRIX (+5 more)
+### Community 3 - "role-workspace.tsx"
+Cohesion: 0.11
+Nodes (24): AdminPage(), ClinicPage(), ConsumerPage(), LabPage(), ReviewPage(), COPY, RoleWorkspace(), requireRoute() (+16 more)
 
 ### Community 4 - "compilerOptions"
 Cohesion: 0.10
 Nodes (19): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+11 more)
 
 ### Community 5 - "scope.test.ts"
-Cohesion: 0.17
-Nodes (12): 2026-12-11 — Phase 4 foundation, main(), ORGS, @prisma/client, auth, globalForPrisma, prisma, ScopedTx (+4 more)
+Cohesion: 0.16
+Nodes (13): 2026-12-11 — Auth, sessions, and route guards, ADR-017 — RLS via a non-superuser role and `app.current_org`, main(), ORGS, USERS, @prisma/client, globalForPrisma, prisma (+5 more)
 
 ### Community 6 - "Decision log"
 Cohesion: 0.11
@@ -118,8 +122,8 @@ Cohesion: 0.15
 Nodes (12): 1. The report data contract, 2. Field set, 3. Triage mapping, 4.1 Consumer (mobile-first, single column), 4.2 Clinic (screen + A4 print), 4.3 Lab (A4, branded), 4. Layouts, 5. QR verification (+4 more)
 
 ### Community 13 - "AGENTS.md"
-Cohesion: 0.17
-Nodes (10): 10. Skills available in this workspace, 1. Read order, 2. Folder structure (target; create only what the current task needs), 3. Tech stack, 4. Commands, 5. Coding conventions, 6. Testing rules, 7. Safety rules (non-negotiable) (+2 more)
+Cohesion: 0.14
+Nodes (12): 10. Skills available in this workspace, 1. Read order, 2. Folder structure (target; create only what the current task needs), 3. Tech stack, 4. Commands, 5. Coding conventions, 6. Testing rules, 7. Safety rules (non-negotiable) (+4 more)
 
 ### Community 14 - "Compliance"
 Cohesion: 0.17
@@ -134,12 +138,12 @@ Cohesion: 0.18
 Nodes (10): 1. System context, 2. Tech stack and why, 3. Data model, 4. API design (v1), 5. Processing pipeline, 6. Trust-critical mechanics, 7. Security model, 8. Deployment (+2 more)
 
 ### Community 17 - "consent.ts"
-Cohesion: 0.33
-Nodes (7): assertAnalysable(), ConsentError, ConsentPurpose, ConsentRecord, CURRENT_CONSENT_VERSION, isConsentActive(), base
+Cohesion: 0.21
+Nodes (9): vitest@5.1.2, vitest, assertAnalysable(), ConsentError, ConsentPurpose, ConsentRecord, CURRENT_CONSENT_VERSION, isConsentActive() (+1 more)
 
-### Community 18 - "layout.tsx"
-Cohesion: 0.22
-Nodes (5): nextConfig, next@16.5.1, next, metadata, viewport
+### Community 18 - "session.ts"
+Cohesion: 0.09
+Nodes (21): nextConfig, react@19.3.1, better-auth, next, react, GET, POST, AppHomePage() (+13 more)
 
 ### Community 19 - "allowBuilds"
 Cohesion: 0.33
@@ -159,17 +163,17 @@ Nodes (4): Branch protection, Checks, Local setup, Spandan
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vitest` connect `policy.ts` to `package.json`, `consent.ts`, `scope.test.ts`, `wording.test.ts`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+- **Why does `vitest` connect `consent.ts` to `package.json`, `role-workspace.tsx`, `scope.test.ts`, `wording.test.ts`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.060129509713228495 - nodes in this community are weakly interconnected._
-- **Why does `withOrg()` connect `scope.test.ts` to `Decision log`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+  _Cohesion score 0.06533776301218161 - nodes in this community are weakly interconnected._
+- **Why does `next` connect `session.ts` to `package.json`, `role-workspace.tsx`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **Should `Tasks` be split into smaller, more focused modules?**
   _Cohesion score 0.0625 - nodes in this community are weakly interconnected._
 - **Should `web` be split into smaller, more focused modules?**
   _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
+- **Should `role-workspace.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.10810810810810811 - nodes in this community are weakly interconnected._
 - **Should `compilerOptions` be split into smaller, more focused modules?**
   _Cohesion score 0.1 - nodes in this community are weakly interconnected._
-- **Should `Decision log` be split into smaller, more focused modules?**
-  _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._
