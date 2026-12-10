@@ -1,0 +1,9 @@
+node_modules
+.next
+pnpm-lock.yaml
+graphify-out
+docs
+*.md
+.agents
+.opencode
+prisma/migrations

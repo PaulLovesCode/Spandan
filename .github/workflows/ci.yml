@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: spandan
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d spandan"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://spandan:spandan@localhost:5432/spandan?schema=public
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-000000
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.9.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Mirrors docker/postgres-init.sql: the app role must not be a superuser,
+      # otherwise RLS is bypassed and the tenancy test passes for the wrong reason.
+      - name: Create non-superuser app role
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d spandan -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE spandan LOGIN PASSWORD 'spandan' NOSUPERUSER CREATEDB;
+          ALTER DATABASE spandan OWNER TO spandan;
+          GRANT ALL ON SCHEMA public TO spandan;
+          SQL
+
+      - run: pnpm prisma migrate deploy
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build

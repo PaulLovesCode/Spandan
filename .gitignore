@@ -1,0 +1,41 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# build
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# env
+.env
+.env.*
+!.env.example
+
+# prisma
+prisma/*.db
+prisma/*.db-journal
+
+# test
+coverage/
+playwright-report/
+test-results/
+
+# python
+services/ecg/.venv/
+__pycache__/
+*.pyc
+
+# generated
+graphify-out/
+src/generated/
+.agents/
+.opencode/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
