@@ -65,7 +65,7 @@ Mermaid is the source of truth for now. `graphify` (installed) is a **code**-gra
 | ORM | Prisma | Migrations + typed client; boring and well understood. |
 | Auth | Better Auth (email OTP, sessions, orgs, API-key plugin) | Gives sessions, roles, org memberships, and API keys in one library. Rolling all four by hand is the classic place this kind of app leaks. Self-hosted, no per-MAU fee. |
 | Jobs | pg-boss (Postgres-backed) | No Redis to operate, transactional enqueue with the DB write, retries + dead-letter. Redis+BullMQ is faster but is a second stateful service for no benefit at our volume. |
-| Object storage | S3-compatible interface (MinIO in dev) | Vendor-neutral. **Cloud vendor not chosen — needs approval before Phase 4 deploy work.** |
+| Object storage | S3-compatible interface (SeaweedFS in dev) | Vendor-neutral. **Cloud vendor not chosen — needs approval before Phase 4 deploy work.** |
 | OCR | Tesseract for printed text; PaddleOCR for Indic scripts later | Free, local, no PHI leaves the box. Cloud OCR is a paid-service decision. |
 | Structured extraction | LLM with strict JSON schema + user confirmation | Handles layout variance across machines. Must never be the only reader of a number — see §6. |
 | ECG analysis | Python + FastAPI, `wfdb`, `numpy`, `scipy`, `onnxruntime` | The entire ecosystem for ECG is Python. ONNX lets us swap models without redeploying logic. |
@@ -251,7 +251,7 @@ Thresholds are placeholders pending clinician sign-off. Sensitivity beats specif
 
 | Environment | Shape |
 |---|---|
-| Dev | `docker compose`: Postgres, MinIO, web, worker, ecg service. Seed script generates synthetic data. |
+| Dev | `docker compose`: Postgres, SeaweedFS (S3), web, worker, ecg service. Seed script generates synthetic data. |
 | Staging | Same images, synthetic data only. Used for pilot demos. |
 | Production | Managed Postgres, object storage, app + worker + ecg service containers, single region in India, backups with 7-day PITR |
 

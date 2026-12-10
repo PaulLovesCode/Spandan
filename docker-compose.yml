@@ -17,5 +17,16 @@ services:
       timeout: 3s
       retries: 10
 
+  s3:
+    # Digest pinned; `latest` moves without notice.
+    image: chrislusf/seaweedfs@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+    restart: unless-stopped
+    command: server -s3 -s3.port=8333 -dir=/data
+    ports:
+      - '8333:8333'
+    volumes:
+      - s3-data:/data
+
 volumes:
   db-data:
+  s3-data:

@@ -176,10 +176,18 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 ---
 
 ## ADR-020 — One private org per consumer
-
 **Date:** 2026-12-11 · **Status:** accepted
 **Context:** RLS isolates by `org_id`. Seeded consumers shared an `INTERNAL` org, which would let one consumer read another's patient row. Every self-serve OTP sign-up also created a user with no membership, so `getAuthContext` sent them back to sign-in.
 **Decision:** A self-serve user gets a new `CONSUMER` org, a `CONSUMER` membership, and one patient row in the Better Auth user-create hook. The org name is generic; the patient name comes from the profile.
 **Consequences:** Consumers are tenants of one. Staff must join an existing org through the invitation flow, not self-provision; that flow must bypass this hook when it lands. Match studies to consumers within their own org.
+
+---
+
+## ADR-021 — SeaweedFS replaces MinIO for local object storage
+
+**Date:** 2026-12-11 · **Status:** accepted
+**Context:** T-007 specified MinIO for dev. The `minio/minio` Docker Hub repository is no longer publicly pullable and `quay.io/minio/minio` returns 401 unauthenticated here. Object storage still has to be S3-compatible so production can use a managed store.
+**Decision:** Dev uses SeaweedFS (`chrislusf/seaweedfs`, digest pinned) as the S3 endpoint at `http://localhost:8333`. The app only speaks the S3 API, so no production code depends on SeaweedFS. Pinned additions: `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` 3.1188.0, `sharp` 0.35.6.
+**Consequences:** SeaweedFS does not implement SSE-S3, so local runs set `S3_SSE=off`. Production must keep `S3_SSE=AES256` and use a store that supports it. The unsigned-bucket dev setup is local-only; production buckets stay private.
 
 

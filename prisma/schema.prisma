@@ -111,6 +111,7 @@ model Organisation {
   studies     EcgStudy[]
   consents    Consent[]
   reviews     ReviewDecision[]
+  files       EcgFile[]
 
   @@map("organisation")
 }
@@ -218,10 +219,32 @@ model EcgStudy {
   patient Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
   consent Consent      @relation(fields: [consentId], references: [id], onDelete: Restrict)
   reviews ReviewDecision[]
+  files   EcgFile[]
 
   @@index([orgId, createdAt])
   @@index([patientId, createdAt])
   @@map("ecg_study")
+}
+
+model EcgFile {
+  id         String   @id @default(uuid())
+  orgId      String
+  studyId    String
+  // UUID + extension only; never a patient identifier. docs/ARCHITECTURE.md §4.
+  storageKey String   @unique
+  mime       String
+  bytes      Int
+  sha256     String
+  pageCount  Int?
+  createdAt  DateTime @default(now())
+
+  org   Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  study EcgStudy     @relation(fields: [studyId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, createdAt])
+  @@index([studyId])
+  @@index([orgId, sha256])
+  @@map("ecg_file")
 }
 
 // ---------- Review ----------

@@ -62,7 +62,7 @@ One Next.js app, one Python service, one worker. No monorepo tooling, no shared-
 | DB | PostgreSQL + Prisma |
 | Auth | Better Auth (email OTP, orgs, API keys) |
 | Queue | pg-boss |
-| Storage | S3-compatible (MinIO in dev) |
+| Storage | S3-compatible (SeaweedFS in dev) |
 | Analysis | Python 3.12, FastAPI, wfdb, numpy, scipy, onnxruntime |
 | PDF | Playwright Chromium print-to-PDF |
 | i18n | next-intl, ICU messages |
@@ -86,7 +86,7 @@ pnpm test:e2e            # playwright
 pnpm db:migrate          # prisma migrate dev
 pnpm db:seed             # synthetic data only
 
-docker compose up -d     # postgres + minio
+docker compose up -d     # postgres + s3
 
 cd services/ecg
 uv sync

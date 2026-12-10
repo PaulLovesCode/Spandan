@@ -71,7 +71,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-005 — Audit log
 
-`[P0]` · **Status: in progress (2026-12-11) — append-only writer, DB trigger, consent events, and login events done. Study/report/export/delete/role/API-key events land with those features.**
+`[P0]` · **Status: in progress (2026-12-11) — append-only writer, DB trigger, consent events, login events, and study create/read events done. Report/export/delete/role/API-key events land with those features.**
 
 - Append-only table; app role has no update/delete grant.
 - Write on: login, study create, study read, report read, export, delete, role change, API key use.
@@ -82,7 +82,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-006 — Upload UI and validation
 
-`[P0]`
+`[P0]` · **Status: in progress (2026-12-11) — consumer upload screen, client checks, magic-byte check, progress, and retry done. Resumable upload after a dropped connection is not built; retry re-sends the whole file.**
 
 - Drag-and-drop plus camera capture on mobile.
 - Client checks: type, size, page count; server re-checks magic bytes.
@@ -94,9 +94,9 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-007 — Object storage and signed URLs
 
-`[P0]`
+`[P0]` · **Status: in progress (2026-12-11) — UUID keys, image re-encode that drops EXIF, 5-minute signed URLs, and an org-scoped file route done. SSE is AES256 by default but disabled for the local SeaweedFS dev container, which cannot do SSE-S3.**
 
-- S3-compatible client with MinIO in dev.
+- S3-compatible client with a local server (SeaweedFS) in dev.
 - UUID keys, no PII, SSE on, EXIF stripped.
 - 5-minute signed read URLs.
 

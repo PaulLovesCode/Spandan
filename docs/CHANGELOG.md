@@ -1,3 +1,32 @@
+## 2026-12-11 — Upload, validation, and object storage
+
+**What changed**
+
+- `EcgFile` model with RLS, org-scoped storage key, MIME, bytes, SHA-256, and optional page count.
+- `POST /api/studies`: consumer-only multipart upload with a 20 MB limit, magic-byte sniffing
+  (rejects an executable renamed to `.pdf`), consent gate, image re-encode through sharp (drops
+  EXIF/GPS), and an audit row.
+- `GET /api/studies/:id/file`: org-scoped 5-minute signed read URL, audited as `study.read`.
+- Consumer upload screen with camera capture, progress, readable errors, and retry. Consumer home
+  lists uploaded reports with neutral status labels.
+- Dev object storage is SeaweedFS behind the S3 API; MinIO images are no longer publicly pullable.
+- Tests: 31 total, including magic bytes, EXIF orientation removal, storage-key shape, PDF
+  passthrough, and cross-org file access returning 404.
+
+**Why**
+
+- T-006 and T-007. The first real upload path also exercises the consent trigger, RLS, audit, and
+  the API-side session guard.
+
+**Still risky**
+
+- Resumable uploads are not built; retry re-sends the whole file. The T-006 AC is only partly met.
+- SSE is disabled locally because SeaweedFS cannot do SSE-S3; production must set `S3_SSE=AES256`.
+- A DB failure after the object write leaves an orphan object until a sweeper exists.
+- PDFs are stored byte-for-byte, so PDF metadata is not stripped (no EXIF, but a producer string
+  can remain).
+- Only consumers can upload; lab and clinic upload paths are not built.
+
 ## 2026-12-11 — Consumer workspaces on sign-up
 
 **What changed**

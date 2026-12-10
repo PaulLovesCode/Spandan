@@ -1,12 +1,23 @@
 import Link from 'next/link'
 import { requireRoute } from '@/lib/guards'
 import { activeConsents } from '@/lib/consent-read'
+import { recentStudies } from '@/lib/study-read'
 
 export const metadata = { title: 'Your reports · Spandan' }
 
+const STATUS_LABEL: Record<string, string> = {
+  UPLOADED: 'Received, waiting for analysis',
+  PROCESSING: 'Being analysed',
+  ANALYSED: 'Automated analysis ready (not reviewed by a doctor)',
+  FAILED: 'Could not be analysed',
+}
+
 export default async function ConsumerPage() {
   const ctx = await requireRoute('/consumer')
-  const consents = await activeConsents(ctx.orgId, ctx.user.id)
+  const [consents, studies] = await Promise.all([
+    activeConsents(ctx.orgId, ctx.user.id),
+    recentStudies(ctx.orgId),
+  ])
   const analysis = consents.find((c) => c.purpose === 'ANALYSIS')
 
   return (
@@ -28,20 +39,48 @@ export default async function ConsumerPage() {
             No analysis consent yet. Nothing can be processed until you give it.
           </p>
         )}
-        <Link
-          href="/consumer/consent"
-          className="w-fit rounded border border-line px-4 py-2 text-sm font-medium hover:bg-surface-muted"
-        >
-          {analysis ? 'Manage consent' : 'Review and give consent'}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/consumer/consent"
+            className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-surface-muted"
+          >
+            {analysis ? 'Manage consent' : 'Review and give consent'}
+          </Link>
+          {analysis ? (
+            <Link
+              href="/consumer/upload"
+              className="rounded bg-ink px-4 py-2 text-sm font-medium text-white"
+            >
+              Upload a report
+            </Link>
+          ) : null}
+        </div>
       </section>
 
-      <section className="grid gap-2 rounded-card border border-line bg-surface p-5">
+      <section className="grid gap-3 rounded-card border border-line bg-surface p-5">
         <h2 className="font-semibold">Reports</h2>
-        <p className="text-sm text-ink-muted">
-          Uploading a photo of a printed ECG report is built in the next task. There is nothing to
-          show yet.
-        </p>
+        {studies.length === 0 ? (
+          <p className="text-sm text-ink-muted">
+            Nothing uploaded yet. Upload a PDF or a clear photo of a printed ECG report.
+          </p>
+        ) : (
+          <ul className="grid gap-2">
+            {studies.map((study) => (
+              <li
+                key={study.id}
+                className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-2 text-sm first:border-t-0 first:pt-0"
+              >
+                <span>
+                  {study.inputType === 'PDF' ? 'PDF report' : 'Photo report'} ·{' '}
+                  <time dateTime={study.createdAt.toISOString()}>
+                    {study.createdAt.toLocaleDateString('en-IN')}
+                  </time>
+                </span>
+                <span className="text-ink-muted">{STATUS_LABEL[study.status]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <p className="rounded-card border border-line bg-surface p-4 text-sm text-ink-muted">

@@ -8,6 +8,7 @@ import type { Role } from '../src/lib/roles'
 const LAB_ORG_ID = '11111111-1111-4111-8111-111111111111'
 const CLINIC_ORG_ID = '22222222-2222-4222-8222-222222222222'
 const CONSUMER_ORG_ID = '33333333-3333-4333-8333-333333333333'
+const CONSUMER_USER_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
 
 const ORGS = [
   {
@@ -66,8 +67,29 @@ const USERS: { id: string; email: string; name: string; orgId: string; role: Rol
 ]
 
 async function main() {
-  await prisma.user.deleteMany({ where: { id: { in: USERS.map((u) => u.id) } } })
+  // Also remove users auto-created by a dev sign-in with a seeded email, or the
+  // fixed-ID insert below collides on the unique email.
+  await prisma.user.deleteMany({
+    where: {
+      OR: [{ id: { in: USERS.map((u) => u.id) } }, { email: { in: USERS.map((u) => u.email) } }],
+    },
+  })
+  await prisma.organisation.deleteMany({
+    where: { type: 'CONSUMER', memberships: { none: {} } },
+  })
   for (const org of ORGS) await prisma.organisation.deleteMany({ where: { id: org.id } })
+
+  // Users first: the consumer's consent row references this user.
+  for (const user of USERS) {
+    await prisma.user.create({
+      data: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        emailVerified: true,
+      },
+    })
+  }
 
   for (const [index, org] of ORGS.entries()) {
     await prisma.organisation.create({ data: org })
@@ -87,6 +109,7 @@ async function main() {
         data: {
           orgId: org.id,
           patientId: patient.id,
+          subjectUserId: org.type === 'CONSUMER' ? CONSUMER_USER_ID : null,
           purpose: 'ANALYSIS',
           version: 'v1.0',
           evidence: { source: 'seed', fixture: randomUUID() },
@@ -106,14 +129,8 @@ async function main() {
   }
 
   for (const user of USERS) {
-    await prisma.user.create({
-      data: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        emailVerified: true,
-        memberships: { create: { orgId: user.orgId, role: user.role } },
-      },
+    await prisma.membership.create({
+      data: { userId: user.id, orgId: user.orgId, role: user.role },
     })
   }
 
