@@ -29,7 +29,8 @@ __pycache__/
 *.pyc
 
 # generated
-graphify-out/
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
 src/generated/
 .agents/
 .opencode/
