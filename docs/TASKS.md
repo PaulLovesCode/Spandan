@@ -46,7 +46,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-003 — Auth, roles, and sessions
 
-`[P0]` · **Status: in progress (2026-12-11) — OTP sign-in, sessions, org/role resolution, and route guards done and smoke-tested; invitations need an email provider; API guard helper lands with the first API route.**
+`[P0]` · **Status: in progress (2026-12-11) — OTP sign-in, sessions, org/role resolution, route guards, and self-serve consumer provisioning done and smoke-tested; invitations need an email provider; API guard helper lands with the first API route.**
 
 - Email OTP sign-up/sign-in; session cookie httpOnly + secure.
 - Roles: consumer, clinic_doctor, lab_operator, lab_admin, cardiologist, admin.

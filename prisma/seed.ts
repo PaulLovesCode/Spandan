@@ -23,7 +23,7 @@ const ORGS = [
   {
     id: CONSUMER_ORG_ID,
     name: 'Synthetic Consumer Space',
-    type: 'INTERNAL' as const,
+    type: 'CONSUMER' as const,
   },
 ]
 
@@ -71,7 +71,6 @@ async function main() {
 
   for (const [index, org] of ORGS.entries()) {
     await prisma.organisation.create({ data: org })
-    if (org.type === 'INTERNAL') continue
 
     await withOrg(org.id, async (tx) => {
       const patient = await tx.patient.create({

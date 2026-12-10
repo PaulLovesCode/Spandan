@@ -4,6 +4,7 @@ import { emailOTP } from 'better-auth/plugins'
 import { prisma } from './db'
 import { withOrg } from './scope'
 import { writeAudit } from './audit'
+import { provisionConsumerWorkspace } from './provision'
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
@@ -24,6 +25,19 @@ export const auth = betterAuth({
     },
   },
   databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          try {
+            // shortcut: self-serve users become consumers; invited staff need the
+            // invitation flow so they join an existing org instead (T-003 email provider).
+            await provisionConsumerWorkspace({ id: user.id, name: user.name })
+          } catch {
+            console.error('[auth] could not provision a consumer workspace')
+          }
+        },
+      },
+    },
     session: {
       create: {
         after: async (session) => {

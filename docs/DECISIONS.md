@@ -173,4 +173,13 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 **Decision:** A trigger on `ecg_study` rejects inserts unless the consent is `ANALYSIS`, belongs to the same org and patient, and is not withdrawn. A trigger on `audit_event` rejects UPDATE, DELETE, and TRUNCATE; audit rows have no foreign keys, so deleting an org or user cannot cascade into history.
 **Consequences:** Corrections to audit data become new rows. Retention and purge jobs need an elevated role that is not the app role. The consent trigger runs under the caller's RLS scope, so study inserts must go through `withOrg`.
 
+---
+
+## ADR-020 — One private org per consumer
+
+**Date:** 2026-12-11 · **Status:** accepted
+**Context:** RLS isolates by `org_id`. Seeded consumers shared an `INTERNAL` org, which would let one consumer read another's patient row. Every self-serve OTP sign-up also created a user with no membership, so `getAuthContext` sent them back to sign-in.
+**Decision:** A self-serve user gets a new `CONSUMER` org, a `CONSUMER` membership, and one patient row in the Better Auth user-create hook. The org name is generic; the patient name comes from the profile.
+**Consequences:** Consumers are tenants of one. Staff must join an existing org through the invitation flow, not self-provision; that flow must bypass this hook when it lands. Match studies to consumers within their own org.
+
 

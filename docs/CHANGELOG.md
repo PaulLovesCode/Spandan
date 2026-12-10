@@ -1,3 +1,23 @@
+## 2026-12-11 — Consumer workspaces on sign-up
+
+**What changed**
+
+- Self-serve OTP sign-up now provisions a private `CONSUMER` org, a consumer membership, and one
+  patient row. Previously the user had no membership and `/consumer` bounced back to sign-in.
+- Org type gains `CONSUMER`; the seed consumer moves out of the shared `INTERNAL` org.
+- Test: provisioning is idempotent and creates exactly one patient row.
+
+**Why**
+
+- ADR-020. RLS isolates by org, so sharing one org across consumers would leak patient rows
+  between them. A consumer with no membership could not reach any page at all.
+
+**Still risky**
+
+- Provisioning runs on user creation, so an invited staff member would currently get a consumer
+  workspace instead of joining the inviting org. The invitation flow must bypass this hook.
+- Consumers cannot set their name before the patient row is created; it defaults to “Patient”.
+
 ## 2026-12-11 — Consent gate and audit log
 
 **What changed**
