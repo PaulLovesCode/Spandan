@@ -1,3 +1,34 @@
+## 2026-12-12 — Clinical UI system and page pass
+
+**What changed**
+
+- New design tokens: warm paper background, near-black ink, deep-pine brand, warm hairlines,
+  and a single focus blue. Triage red/amber/green/grey are unchanged from `REPORT_SPEC.md`.
+- Typography: Newsreader for display headings, Inter for UI text, loaded through `next/font`
+  (self-hosted at build, no runtime request to Google). `text-wrap: balance` on headings.
+- Shared component classes in `globals.css`: `.container-page`, `.btn`, `.card`, `.field`,
+  `.badge`, `.eyebrow`, `.display`. No new UI dependency and no icon package — five inline icons.
+- Redesigned home, sign-in, consumer report list, consent, upload, admin queue, role
+  placeholders, error, and not-found pages. Added a brand mark and `icon.svg` favicon.
+- Removed `capture="environment"` from the upload input so a phone can still choose a PDF;
+  the OS picker offers the camera. Local validation errors no longer show a dead "Try again".
+- Verified rendered pages with headless Chrome at 390 px and 1440 px: zero horizontal overflow,
+  no console or runtime errors, loaded fonts, and one `h1` per page.
+
+**Why**
+
+- The app had functional but bare Tailwind defaults. This pass gives the product a calm,
+  trust-first clinical language without decorating result surfaces or weakening any safety copy.
+
+**Still risky**
+
+- `next/font/google` downloads the two font families during `next build`. If CI builds offline,
+  move the woff2 files to `public/fonts` and switch to `next/font/local`.
+- Inter and Newsreader cover Latin only. Indic text falls back to system Noto fonts until the
+  self-hosted Noto subsets in `REPORT_SPEC.md` §7 are added.
+- No visual regression snapshot exists yet; later locale work must add them at 360 px and 1440 px.
+- Screenshots were checked by DOM/layout measurements, not by a human eye, in this environment.
+
 ## 2026-12-12 — Queue, worker, and quality gate
 
 **What changed**

@@ -2,22 +2,23 @@ import Link from 'next/link'
 import { requireRoute } from '@/lib/guards'
 import { activeConsents } from '@/lib/consent-read'
 import { recentStudies } from '@/lib/study-read'
+import { Icon } from '@/components/icons'
 
 export const metadata = { title: 'Your reports · Spandan' }
 
-const STATUS_LABEL: Record<string, string> = {
-  UPLOADED: 'Received, waiting for the quality check',
-  PROCESSING: 'Quality check in progress',
-  QUALITY_CHECKED: 'Quality checked, waiting for analysis',
-  ANALYSED: 'Automated analysis ready (not reviewed by a doctor)',
-  FAILED: 'Could not be processed',
+const STATUS: Record<string, { label: string; badge: string }> = {
+  UPLOADED: { label: 'Queued for quality check', badge: 'badge-neutral' },
+  PROCESSING: { label: 'Checking quality', badge: 'badge-brand' },
+  QUALITY_CHECKED: { label: 'Quality checked', badge: 'badge-brand' },
+  ANALYSED: { label: 'Analysis ready · not reviewed', badge: 'badge-warn' },
+  FAILED: { label: 'Could not be processed', badge: 'badge-danger' },
 }
 
-function statusLabel(study: { status: string; failureCode: string | null }): string {
+function statusFor(study: { status: string; failureCode: string | null }) {
   if (study.status === 'FAILED' && study.failureCode === 'quality_too_low') {
-    return 'Quality too low — please retake the photo or scan'
+    return { label: 'Retake needed', badge: 'badge-danger' }
   }
-  return STATUS_LABEL[study.status] ?? 'Unknown status'
+  return STATUS[study.status] ?? { label: 'Unknown status', badge: 'badge-neutral' }
 }
 
 export default async function ConsumerPage() {
@@ -29,71 +30,139 @@ export default async function ConsumerPage() {
   const analysis = consents.find((c) => c.purpose === 'ANALYSIS')
 
   return (
-    <div className="grid gap-6">
+    <div className="mx-auto grid max-w-4xl gap-8">
       <div className="grid gap-2">
-        <p className="text-xs font-medium text-ink-muted">Patient</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Your reports</h1>
+        <p className="eyebrow">Patient workspace</p>
+        <h1 className="display text-4xl tracking-[-0.02em] sm:text-5xl">Your reports</h1>
+        <p className="max-w-xl text-sm leading-relaxed text-ink-muted">
+          Upload a PDF or a clear photo of a printed ECG report. Quality is checked before anything
+          is read, and no result replaces a doctor’s review.
+        </p>
       </div>
 
-      <section className="grid gap-3 rounded-card border border-line bg-surface p-5">
-        <h2 className="font-semibold">Consent</h2>
-        {analysis ? (
-          <p className="text-sm text-ink-muted">
-            Analysis consent is active. You can withdraw it at any time; reports you already have
-            stay readable.
-          </p>
-        ) : (
-          <p className="text-sm text-ink-muted">
-            No analysis consent yet. Nothing can be processed until you give it.
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
+      {analysis ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand/20 bg-brand-soft px-5 py-4">
+          <div className="flex items-center gap-3">
+            <Icon name="shield" className="size-5 shrink-0 text-brand" />
+            <div>
+              <p className="text-sm font-semibold text-brand">Analysis consent is active</p>
+              <p className="text-xs text-brand/80">
+                You can withdraw it at any time. Reports you already have stay readable.
+              </p>
+            </div>
+          </div>
           <Link
             href="/consumer/consent"
-            className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-surface-muted"
+            className="text-sm font-medium text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand"
           >
-            {analysis ? 'Manage consent' : 'Review and give consent'}
+            Manage consent
           </Link>
-          {analysis ? (
-            <Link
-              href="/consumer/upload"
-              className="rounded bg-ink px-4 py-2 text-sm font-medium text-white"
-            >
-              Upload a report
-            </Link>
-          ) : null}
         </div>
-      </section>
+      ) : (
+        <section className="card grid gap-4 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-field bg-brand-soft text-brand">
+              <Icon name="shield" className="size-5" />
+            </span>
+            <div className="grid gap-1">
+              <h2 className="font-semibold">One step before your first upload</h2>
+              <p className="max-w-xl text-sm leading-relaxed text-ink-muted">
+                Nothing can be processed until you give analysis consent. Read what it covers, then
+                decide. Research consent is separate and optional.
+              </p>
+            </div>
+          </div>
+          <Link href="/consumer/consent" className="btn btn-primary w-fit">
+            Review consent
+            <Icon name="arrow-right" className="size-4" />
+          </Link>
+        </section>
+      )}
 
-      <section className="grid gap-3 rounded-card border border-line bg-surface p-5">
-        <h2 className="font-semibold">Reports</h2>
+      {analysis ? (
+        <section className="card grid gap-5 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div className="flex items-start gap-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-field bg-brand text-brand-ink">
+              <Icon name="upload" className="size-5" />
+            </span>
+            <div className="grid gap-1">
+              <h2 className="font-display text-2xl tracking-[-0.01em]">Upload a report</h2>
+              <p className="max-w-md text-sm leading-relaxed text-ink-muted">
+                PDF, JPEG, PNG, WebP, or TIFF up to 20 MB. Photos are re-encoded to drop location
+                and camera metadata.
+              </p>
+            </div>
+          </div>
+          <Link href="/consumer/upload" className="btn btn-primary w-fit">
+            Choose a file
+            <Icon name="arrow-right" className="size-4" />
+          </Link>
+        </section>
+      ) : null}
+
+      <section className="card overflow-hidden">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-6 py-4">
+          <h2 className="font-semibold">Report history</h2>
+          <span className="text-xs text-ink-muted">
+            {studies.length === 0 ? 'Nothing yet' : `${studies.length} uploaded`}
+          </span>
+        </div>
+
         {studies.length === 0 ? (
-          <p className="text-sm text-ink-muted">
-            Nothing uploaded yet. Upload a PDF or a clear photo of a printed ECG report.
-          </p>
+          <div className="grid justify-items-start gap-3 px-6 py-10">
+            <span className="grid size-10 place-items-center rounded-field bg-surface-muted text-ink-muted">
+              <Icon name="file" className="size-5" />
+            </span>
+            <div className="grid gap-1">
+              <h3 className="font-semibold">No reports yet</h3>
+              <p className="max-w-md text-sm text-ink-muted">
+                A clear photo of the printed report is enough. Keep the whole page in frame and
+                avoid shadows across the paper.
+              </p>
+            </div>
+          </div>
         ) : (
-          <ul className="grid gap-2">
-            {studies.map((study) => (
-              <li
-                key={study.id}
-                className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-2 text-sm first:border-t-0 first:pt-0"
-              >
-                <span>
-                  {study.inputType === 'PDF' ? 'PDF report' : 'Photo report'} ·{' '}
-                  <time dateTime={study.createdAt.toISOString()}>
-                    {study.createdAt.toLocaleDateString('en-IN')}
-                  </time>
-                </span>
-                <span className="text-ink-muted">{statusLabel(study)}</span>
-              </li>
-            ))}
+          <ul className="divide-y divide-line">
+            {studies.map((study) => {
+              const status = statusFor(study)
+              return (
+                <li
+                  key={study.id}
+                  className="grid gap-3 px-6 py-4 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-4"
+                >
+                  <span className="grid size-9 place-items-center rounded-field bg-surface-muted text-ink-muted">
+                    <Icon name={study.inputType === 'PDF' ? 'file' : 'camera'} className="size-4" />
+                  </span>
+                  <div className="grid gap-0.5">
+                    <p className="text-sm font-medium" title={study.id}>
+                      {study.inputType === 'PDF' ? 'PDF report' : 'Photo report'}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      <time dateTime={study.createdAt.toISOString()}>
+                        {study.createdAt.toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </time>
+                      <span aria-hidden="true"> · </span>
+                      Ref <span className="font-mono">{study.id.slice(0, 8)}</span>
+                    </p>
+                  </div>
+                  <span className={`badge ${status.badge} justify-self-start sm:justify-self-end`}>
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                    {status.label}
+                  </span>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
 
-      <p className="rounded-card border border-line bg-surface p-4 text-sm text-ink-muted">
+      <p className="border-t border-line pt-4 text-xs leading-relaxed text-ink-muted">
         AI-assisted analysis only, not a diagnosis. A qualified doctor has not reviewed anything
-        shown here unless the report says so.
+        shown here unless the report says so. If this is an emergency, call 108.
       </p>
     </div>
   )

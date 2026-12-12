@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { authClient } from '@/lib/auth-client'
+import { Icon } from '@/components/icons'
 
 type Step = 'email' | 'otp'
 
@@ -45,10 +46,16 @@ export function SignInForm() {
   }
 
   return (
-    <div className="grid gap-4 rounded-card border border-line bg-surface p-6">
+    <div className="grid gap-5">
+      <ol className="flex items-center gap-2 text-xs text-ink-muted">
+        <li className={step === 'email' ? 'font-semibold text-brand' : ''}>1 · Email</li>
+        <li aria-hidden="true" className="h-px w-5 bg-line-strong" />
+        <li className={step === 'otp' ? 'font-semibold text-brand' : ''}>2 · Code</li>
+      </ol>
+
       {step === 'email' ? (
         <form onSubmit={requestOtp} className="grid gap-4" noValidate>
-          <div className="grid gap-1">
+          <div className="grid gap-1.5">
             <label htmlFor="email" className="text-sm font-medium">
               Work or personal email
             </label>
@@ -60,24 +67,22 @@ export function SignInForm() {
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="rounded border border-line px-3 py-2"
+              className="field"
+              placeholder="you@example.com"
             />
           </div>
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-          >
+          <button type="submit" disabled={pending} className="btn btn-primary w-full">
             {pending ? 'Sending…' : 'Email me a code'}
+            {pending ? null : <Icon name="arrow-right" className="size-4" />}
           </button>
         </form>
       ) : (
         <form onSubmit={verifyOtp} className="grid gap-4" noValidate>
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm leading-relaxed text-ink-muted">
             We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>. It
             expires in 5 minutes.
           </p>
-          <div className="grid gap-1">
+          <div className="grid gap-1.5">
             <label htmlFor="otp" className="text-sm font-medium">
               Sign-in code
             </label>
@@ -92,14 +97,14 @@ export function SignInForm() {
               required
               value={otp}
               onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
-              className="rounded border border-line px-3 py-2 tracking-widest"
+              className="field max-w-56 text-center text-lg font-semibold tracking-[0.4em] tabular-nums"
             />
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button
               type="submit"
               disabled={pending || otp.length !== 6}
-              className="rounded bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+              className="btn btn-primary"
             >
               {pending ? 'Checking…' : 'Sign in'}
             </button>
@@ -110,7 +115,7 @@ export function SignInForm() {
                 setOtp('')
                 setError(null)
               }}
-              className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-surface-muted"
+              className="btn btn-quiet w-fit"
             >
               Use a different email
             </button>
@@ -119,10 +124,18 @@ export function SignInForm() {
       )}
 
       {error ? (
-        <p role="alert" className="text-sm text-triage-red">
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-field border border-triage-red/30 bg-triage-red/5 p-3 text-sm text-triage-red"
+        >
+          <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
           {error}
         </p>
       ) : null}
+
+      <p className="border-t border-line pt-4 text-xs leading-relaxed text-ink-muted">
+        Only synthetic development accounts exist today. Do not enter real patient information.
+      </p>
     </div>
   )
 }

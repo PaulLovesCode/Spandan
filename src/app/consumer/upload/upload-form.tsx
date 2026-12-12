@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent } from 'react'
 import Link from 'next/link'
+import { Icon } from '@/components/icons'
 
 const MAX_BYTES = 20 * 1024 * 1024
 const MESSAGES: Record<string, string> = {
@@ -18,6 +19,17 @@ type State =
   | { phase: 'uploading'; progress: number }
   | { phase: 'done'; studyId: string }
   | { phase: 'error'; message: string }
+
+function fileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function locallyInvalid(file: File | null): boolean {
+  if (!file) return false
+  if (file.size > MAX_BYTES) return true
+  return Boolean(file.type && file.type !== 'application/pdf' && !file.type.startsWith('image/'))
+}
 
 export function UploadForm() {
   const [file, setFile] = useState<File | null>(null)
@@ -77,79 +89,146 @@ export function UploadForm() {
 
   if (state.phase === 'done') {
     return (
-      <div className="grid gap-3 rounded-card border border-line bg-surface p-5">
-        <h2 className="text-lg font-semibold">Report received</h2>
-        <p className="text-sm text-ink-muted">
-          Your file is stored securely. A quality check runs next. Automated analysis is not enabled
-          yet, so no result has been produced.
-        </p>
-        <p className="text-xs text-ink-muted">Reference {state.studyId}</p>
-        <Link href="/consumer" className="w-fit rounded border border-line px-4 py-2 text-sm">
-          Back to your reports
-        </Link>
+      <div className="card grid gap-5 p-6">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+            <Icon name="check" className="size-5" />
+          </span>
+          <div className="grid gap-1">
+            <h2 role="status" className="font-display text-2xl tracking-[-0.01em]">
+              Report received
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-muted">
+              Your file is stored securely. The quality check runs next. Automated analysis is not
+              enabled yet, so no result has been produced.
+            </p>
+          </div>
+        </div>
+
+        <ol className="grid gap-0 border-y border-line py-1">
+          <li className="flex items-center gap-3 py-2.5">
+            <span className="grid size-6 place-items-center rounded-full bg-brand text-brand-ink">
+              <Icon name="check" className="size-3.5" />
+            </span>
+            <span className="text-sm font-medium">Uploaded and validated</span>
+          </li>
+          <li className="flex items-center gap-3 border-t border-line py-2.5">
+            <span className="grid size-6 place-items-center rounded-full border border-brand/30 text-brand">
+              <Icon name="clock" className="size-3.5" />
+            </span>
+            <span className="text-sm">Quality check queued</span>
+          </li>
+          <li className="flex items-center gap-3 border-t border-line py-2.5">
+            <span className="grid size-6 place-items-center rounded-full border border-line text-ink-faint">
+              <Icon name="file" className="size-3.5" />
+            </span>
+            <span className="text-sm text-ink-muted">Analysis not enabled yet</span>
+          </li>
+        </ol>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-ink-muted">
+            Reference <span className="break-all font-mono text-ink">{state.studyId}</span>
+          </p>
+          <Link href="/consumer" className="btn btn-secondary">
+            Back to your reports
+            <Icon name="arrow-right" className="size-4" />
+          </Link>
+        </div>
       </div>
     )
   }
 
+  const uploading = state.phase === 'uploading'
+
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-1">
-        <label htmlFor="ecg-file" className="text-sm font-medium">
-          ECG report file
-        </label>
+    <div className="grid gap-5">
+      <div className="grid gap-2">
         <input
           id="ecg-file"
           name="file"
           type="file"
           accept="application/pdf,image/*"
-          capture="environment"
           onChange={choose}
+          disabled={uploading}
           aria-describedby="ecg-file-help"
-          className="rounded border border-line bg-surface px-3 py-2 text-sm"
+          className="peer sr-only"
         />
-        <p id="ecg-file-help" className="text-xs text-ink-muted">
-          PDF, or a clear photo of the printed report. Up to 20 MB. Photos keep the report itself;
-          nothing outside the scan is used.
+        <label
+          htmlFor="ecg-file"
+          className="group grid cursor-pointer justify-items-center gap-3 rounded-card border border-dashed border-line-strong bg-surface px-6 py-10 text-center transition-colors hover:border-brand hover:bg-brand-soft/40 peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-paper"
+        >
+          <span className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand transition-colors group-hover:bg-surface">
+            <Icon name="camera" className="size-6" />
+          </span>
+          <span className="grid gap-1">
+            <span className="font-semibold">
+              {file ? 'Choose a different file' : 'Take a photo or choose a file'}
+            </span>
+            <span className="text-sm text-ink-muted">
+              PDF, JPEG, PNG, WebP, or TIFF · up to 20 MB
+            </span>
+          </span>
+        </label>
+
+        {file ? (
+          <div className="flex items-center gap-2.5 rounded-field border border-line bg-surface-muted px-3.5 py-2.5">
+            <Icon name="file" className="size-4 shrink-0 text-ink-muted" />
+            <span className="truncate text-sm font-medium">{file.name}</span>
+            <span className="ml-auto shrink-0 text-xs tabular-nums text-ink-muted">
+              {fileSize(file.size)}
+            </span>
+          </div>
+        ) : null}
+
+        <p id="ecg-file-help" className="text-xs leading-relaxed text-ink-muted">
+          Photos are re-encoded to remove location and camera metadata. Nothing outside the scan is
+          used.
         </p>
       </div>
 
-      {state.phase === 'uploading' ? (
-        <div className="grid gap-1">
+      {uploading ? (
+        <div className="grid gap-2">
           <div
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={state.progress}
             aria-label="Upload progress"
-            className="h-2 overflow-hidden rounded bg-surface-muted"
+            className="h-2 overflow-hidden rounded-full bg-line"
           >
-            <div className="h-full bg-ink" style={{ width: `${state.progress}%` }} />
+            <div
+              className="h-full rounded-full bg-brand transition-[width] duration-150"
+              style={{ width: `${state.progress}%` }}
+            />
           </div>
-          <p className="text-xs text-ink-muted">Uploading… {state.progress}%</p>
+          <p className="text-xs tabular-nums text-ink-muted">
+            Uploading and validating… {state.progress}%
+          </p>
         </div>
       ) : null}
 
       {state.phase === 'error' ? (
-        <div className="grid gap-2">
-          <p role="alert" className="text-sm text-triage-red">
+        <div className="grid justify-items-start gap-3 rounded-field border border-triage-red/30 bg-triage-red/5 p-4">
+          <p role="alert" className="flex items-start gap-2 text-sm text-triage-red">
+            <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
             {state.message}
           </p>
-          <button
-            type="button"
-            onClick={start}
-            className="w-fit rounded border border-line px-4 py-2 text-sm font-medium hover:bg-surface-muted"
-          >
-            Try again
-          </button>
+          {locallyInvalid(file) ? null : (
+            <button type="button" onClick={start} className="btn btn-secondary">
+              Try again
+            </button>
+          )}
         </div>
       ) : (
         <button
           type="button"
           onClick={start}
-          disabled={state.phase === 'uploading' || !file}
-          className="w-fit rounded bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          disabled={uploading || !file}
+          className="btn btn-primary w-full sm:w-fit"
         >
-          {state.phase === 'uploading' ? 'Uploading…' : 'Upload report'}
+          {uploading ? 'Uploading…' : 'Upload report'}
+          {uploading ? null : <Icon name="arrow-right" className="size-4" />}
         </button>
       )}
     </div>

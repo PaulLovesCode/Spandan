@@ -199,4 +199,13 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 **Decision:** A single `study-quality` queue with `retryLimit: 3`, backoff, a 120 s expiry, and a `study-quality-dead` dead-letter queue. Upload enqueues after the study commits, with `singletonKey: studyId`. The worker claims a study with `updateMany where qualityCheckedAt = null`, so a replay or duplicate job does no second run. Quality thresholds live in `src/lib/quality/config.ts` as placeholders; PDF quality is deferred until T-010 renders pages.
 **Consequences:** A crash between commit and `send()` strands the study in `UPLOADED` with no job, so an outbox is needed if that is ever observed. The admin page shows dead-letter counts but no re-drive action yet. Thresholds are calibrated on synthetic images only and need a real capture set plus cardiologist sign-off before launch.
 
+---
+
+## ADR-023 - Clinical UI system: warm paper, pine, Newsreader + Inter
+
+**Date:** 2026-12-12 - **Status:** accepted
+**Context:** The shell used bare Tailwind defaults: system font, grey cards, and no shared button or field styling. The product is trust-first and regulated, so the interface must stay calm and legible, carry no decorative motion, and keep triage colours reserved for triage. The brief asked for a considered visual pass, not a new component framework.
+**Decision:** Tokens live in `src/app/globals.css`. Warm paper replaces grey; deep pine is the only brand accent; triage red/amber/green/grey stay exactly as `REPORT_SPEC.md` §3 defines them. Newsreader (display) and Inter (UI) are loaded with `next/font`, and shared `.btn`, `.card`, `.field`, `.badge`, `.eyebrow` classes hold the repeated styling. Icons are five local SVGs rather than a new dependency. No shadows, gradients, or motion beyond 150 ms hover/focus colour changes; `prefers-reduced-motion` disables transitions.
+**Consequences:** `next build` fetches the two Google font families once; an offline CI must switch to `next/font/local` with woff2 files. Latin-only fonts fall back to system Noto for Indic scripts until those subsets are self-hosted. Triage colour is never the only signal: every badge also carries a dot, label, and text. shadcn/ui remains deferred per ADR-018.
+
 

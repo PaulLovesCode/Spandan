@@ -21,7 +21,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-001 — App scaffold and design tokens
 
-`[P0]` · **Status: shell and tokens done (2026-12-11); native accessible form primitives used for sign-in, shadcn/ui deferred (ADR-018).**
+`[P0]` · **Status: shell and tokens done (2026-12-11); native accessible form primitives used for sign-in, shadcn/ui deferred (ADR-018). UI system refreshed 2026-12-12 (ADR-023): warm paper/pine palette, Newsreader + Inter, shared `.btn`/`.card`/`.field` classes, no new UI dependency; verified no horizontal overflow at 390 and 1440 px.**
 
 - Next.js app, TypeScript strict, Tailwind, shadcn/ui baseline.
 - Tokens: colour (including triage red/amber/green/grey), type scale, spacing, radii, focus ring.

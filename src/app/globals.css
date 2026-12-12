@@ -1,46 +1,147 @@
 @import 'tailwindcss';
 
 @theme {
-  /* Triage palette — docs/REPORT_SPEC.md §3. Colour is never the only signal. */
+  /* Warm paper + deep pine. Colour is never the only signal (REPORT_SPEC §3). */
+  --color-paper: #f2efe7;
+  --color-surface: #fffdf8;
+  --color-surface-muted: #f7f4ec;
+  --color-ink: #1b1d1c;
+  --color-ink-muted: #5b615e;
+  --color-ink-faint: #8a908b;
+  --color-line: #e0dbcf;
+  --color-line-strong: #cdc7b8;
+  --color-brand: #0f4d46;
+  --color-brand-strong: #0a3833;
+  --color-brand-soft: #e4efeb;
+  --color-brand-ink: #f5fbf9;
+  --color-focus: #1d5bd6;
+
+  /* Triage palette — docs/REPORT_SPEC.md §3. */
   --color-triage-red: #b42318;
   --color-triage-amber: #b54708;
   --color-triage-green: #067647;
   --color-triage-unknown: #475467;
 
-  --color-ink: #101828;
-  --color-ink-muted: #475467;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f9fafb;
-  --color-line: #d0d5dd;
-  --color-focus: #175cd3;
+  --radius-card: 0.875rem;
+  --radius-field: 0.5rem;
 
-  --radius-card: 0.75rem;
+  --font-sans:
+    var(--font-sans-src), system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans',
+    'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', sans-serif;
+  --font-display: var(--font-display-src), 'Iowan Old Style', Georgia, 'Times New Roman', serif;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
 
   body {
-    background-color: var(--color-surface-muted);
+    background-color: var(--color-paper);
     color: var(--color-ink);
-    font-family:
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      Roboto,
-      'Noto Sans',
-      'Noto Sans Devanagari',
-      'Noto Sans Bengali',
-      'Noto Sans Tamil',
-      'Noto Sans Telugu',
-      sans-serif;
-    line-height: 1.5;
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-brand);
+    color: var(--color-brand-ink);
   }
 
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+
+  .eyebrow {
+    @apply text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-ink-muted;
+  }
+
+  .display {
+    @apply font-display text-ink;
+  }
+
+  .card {
+    @apply rounded-card border border-line bg-surface;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-field px-5 py-2.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-brand text-brand-ink hover:bg-brand-strong;
+  }
+
+  .btn-secondary {
+    @apply border border-line-strong bg-transparent text-ink hover:border-brand hover:bg-brand-soft;
+  }
+
+  .btn-quiet {
+    @apply px-2 py-1 text-ink-muted hover:text-brand;
+  }
+
+  .link {
+    @apply font-medium text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand;
+  }
+
+  .field {
+    @apply w-full rounded-field border border-line-strong bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium;
+  }
+
+  .badge-neutral {
+    @apply border-line-strong bg-surface-muted text-ink-muted;
+  }
+
+  .badge-brand {
+    @apply border-brand/25 bg-brand-soft text-brand;
+  }
+
+  .badge-danger {
+    @apply border-triage-red/30 bg-triage-red/5 text-triage-red;
+  }
+
+  .badge-warn {
+    @apply border-triage-amber/30 bg-triage-amber/5 text-triage-amber;
+  }
+
+  .hr {
+    @apply border-t border-line;
   }
 }
