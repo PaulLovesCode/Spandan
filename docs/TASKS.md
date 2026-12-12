@@ -361,7 +361,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-030 - PDF metadata sanitiser
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — every uploaded PDF is loaded with `updateMetadata: false`, then document info, XMP, thumbnails, name trees (embedded files and JavaScript), and associated files are removed along with their indirect objects before storage. Encrypted PDFs are rejected; a malformed or empty PDF returns `invalid_pdf`. The text layer and page geometry are untouched, and the sanitised output still parses with `parsePdfReport`. The sanitiser runs inside `prepareUpload`, so the stored hash and bytes are of the rewritten file. `pdf-lib` moved from dev to runtime dependencies (ADR-029).**
 
 - Rewrite an uploaded PDF without document info, XMP metadata, thumbnails, or attachments before storage.
 - Keep the text layer and page geometry intact so the T-010 parser still reads it.

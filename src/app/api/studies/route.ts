@@ -3,7 +3,7 @@ import { getAuthContext } from '@/lib/session'
 import { withOrg } from '@/lib/scope'
 import { writeAudit } from '@/lib/audit'
 import { detectFile } from '@/lib/ingest/magic'
-import { MAX_UPLOAD_BYTES, prepareUpload } from '@/lib/ingest/prepare'
+import { MAX_UPLOAD_BYTES, prepareUpload, UploadError } from '@/lib/ingest/prepare'
 import { newStorageKey, putObject } from '@/lib/storage'
 import { enqueueQuality } from '@/lib/queue'
 import type { InputType } from '@prisma/client'
@@ -13,6 +13,8 @@ const MESSAGES: Record<string, string> = {
   file_required: 'Choose a PDF or a photo of the ECG report.',
   file_too_large: 'That file is too large. The limit is 20 MB.',
   unsupported_format: 'That file is not a PDF, JPEG, PNG, WebP, or TIFF.',
+  encrypted_pdf: 'That PDF is password-protected. Remove the password and upload it again.',
+  invalid_pdf: 'That PDF could not be read. Save it again and upload the new file.',
   consent_missing: 'Give analysis consent before uploading a report.',
   workspace_incomplete: 'Your workspace is not ready. Sign out and in again.',
 }
@@ -58,7 +60,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   })
   if (!ready) return fail(409, 'consent_missing')
 
-  const prepared = await prepareUpload(detected, raw).catch(() => null)
+  const prepared = await prepareUpload(detected, raw).catch((error: unknown) =>
+    error instanceof UploadError ? error : null,
+  )
+  if (prepared instanceof UploadError) return fail(422, prepared.code)
   if (!prepared) return fail(415, 'unsupported_format')
 
   const key = newStorageKey(prepared.extension)

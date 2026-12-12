@@ -1,3 +1,22 @@
+## 2026-12-12 — PDF metadata sanitiser
+
+**What changed**
+
+- `src/lib/ingest/sanitise.ts`: uploaded PDFs are rewritten before storage. Document info, XMP, page thumbnails, name trees (embedded files and JavaScript), and associated files are removed with their indirect objects, so the old bytes do not survive in the output.
+- Encrypted PDFs are rejected; malformed or empty PDFs return `invalid_pdf`. `prepareUpload` throws `UploadError` with that code, and the upload route answers 422 with a sentence that names the fix.
+- The text layer and page geometry are preserved; a test proves the sanitised fixture still parses with `parsePdfReport`.
+- `pdf-lib` moved from dev to runtime dependencies. No new package.
+
+**Why**
+
+- T-030 / ADR-029. An uploaded report can carry author, institution, device, or attachment data that the patient never agreed to share. The sanitiser closes that leak before the object reaches storage.
+
+**Still risky**
+
+- File-attachment annotations on individual pages are not walked; only the catalog name tree and `AF` entries are removed. Add annotation cleanup before bulk lab intake.
+- The sanitiser re-serialises every PDF, so storage bytes differ from the source and deduplication by source hash is not possible.
+- Encryption is detected from the trailer and rejected; password-protected PDFs get a clear error, but there is no password-entry flow.
+
 ## 2026-12-12 — Wording policy coverage
 
 **What changed**
