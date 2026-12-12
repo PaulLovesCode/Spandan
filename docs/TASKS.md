@@ -151,9 +151,9 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ---
 
-## T-012 — Canonical signal format and parsers
+## T-012 - Canonical signal format and parsers
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — zod-validated canonical signal JSON (leads, sampling rate, mV, samples, duration, calibration, provenance); WFDB format-16 and CSV parsers; `parseSignalFiles` routes a `.hea` + `.dat` pair or a single CSV and returns `unsupported_format` for XML/SCP/DICOM by name. Tests cover a PTB-XL-shaped 12-lead record round-tripping lead order and gains, and field-level CSV errors (49 ingest tests total).**
 
 - JSON schema: leads, sampling rate, units, calibration, duration, provenance.
 - WFDB and CSV parsers. XML/SCP and DICOM return `unsupported` with a clear code.

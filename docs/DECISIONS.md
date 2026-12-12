@@ -96,9 +96,9 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 
 ## ADR-011 — Canonical signal JSON at the service boundary
 
-**Date:** 2026-12-10 · **Status:** proposed
+**Date:** 2026-12-10 · **Status:** accepted (2026-12-12)
 **Context:** Inputs are WFDB, CSV, XML/SCP, DICOM, PDF, and images.
-**Decision:** Everything is normalised to one JSON schema (leads, sampling rate, units, calibration, provenance) before analysis. Parsers are dumb; analysis is input-agnostic.
+**Decision:** Everything is normalised to one JSON schema (leads, sampling rate, units, calibration, provenance) before analysis. Parsers are dumb; analysis is input-agnostic. The schema is zod-validated in `src/lib/ingest/signal.ts`; WFDB format 16 and mV-only CSV are decoded, everything else returns `unsupported_format` with the format named.
 **Consequences:** One place to add a format; one place to test. Lossy conversions must be recorded in `provenance`.
 
 ---

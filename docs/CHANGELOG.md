@@ -1,3 +1,23 @@
+## 2026-12-12 — Canonical signal format and parsers
+
+**What changed**
+
+- `src/lib/ingest/signal.ts`: zod schema for the canonical signal — lead names, sampling rate, fixed `mV` units, per-lead samples, duration, per-lead gain/baseline, and provenance. `finalizeSignal` is the only gate before a signal leaves `lib`.
+- `src/lib/ingest/wfdb.ts`: WFDB format-16 reader (PTB-XL shape) with gain/baseline applied; other formats, non-mV units, and a short data file fail with a specific code.
+- `src/lib/ingest/csv.ts`: header-row CSV reader in mV; rejects a time column, duplicate or blank lead names, wrong column counts, non-numeric values, and a missing sampling rate.
+- `src/lib/ingest/signal-file.ts`: `parseSignalFiles` routes a `.hea` + `.dat` pair or one `.csv`; XML/SCP/DICOM return `unsupported_format` naming the format.
+- Tests: schema guards, WFDB round-trip of a 12-lead PTB-XL-shaped record (lead order + gains), CSV field-level errors, and dispatcher cases.
+
+**Why**
+
+- T-012 / ADR-011. Analysis can now be written against one shape regardless of input format.
+
+**Still risky**
+
+- Only WFDB format 16 and mV are decoded; formats 212/80 and uV/V need de-identified lab files before they can be added honestly.
+- CSV carries no time column, so the sampling rate has to come from upload metadata; the UI that collects it is not built yet.
+- The parsers are not wired into the worker; analysis submission is T-013.
+
 ## 2026-12-12 — PDF text-layer parser
 
 **What changed**
