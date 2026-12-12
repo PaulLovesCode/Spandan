@@ -41,3 +41,11 @@ next-env.d.ts
 Thumbs.db
 .idea/
 .vscode/
+
+# logs & local samples
+*.log
+archive/
+ECG-Sample-Report.pdf
+
+graphify-out/
+.env.example
