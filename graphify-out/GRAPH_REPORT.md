@@ -1,22 +1,22 @@
 # Graph Report - Spandan  (2026-12-12)
 
 ## Corpus Check
-- 93 files · ~34,579 words
+- 96 files · ~37,487 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 2, .example 1, .toml 1)
 
 ## Summary
-- 554 nodes · 889 edges · 28 communities (25 shown, 3 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 4 edges (avg confidence: 0.95)
+- 596 nodes · 969 edges · 32 communities (29 shown, 3 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 5 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `92c1f8bb`
+- Built from commit: `12e99777`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- package.json
+- devDependencies
 - Tasks
 - web
 - session.ts
@@ -42,17 +42,21 @@
 - postcss.config.mjs
 - studies/route.ts
 - CHANGELOG.md
+- pdf.ts
+- dependencies
+- package.json
+- eslint.config.mjs
 
 ## God Nodes (most connected - your core abstractions)
-1. `Tasks` - 31 edges
+1. `Tasks` - 32 edges
 2. `withOrg()` - 29 edges
 3. `Icon()` - 25 edges
-4. `Decision log` - 24 edges
+4. `Decision log` - 25 edges
 5. `next` - 19 edges
 6. `compilerOptions` - 17 edges
-7. `writeAudit()` - 15 edges
+7. `vitest` - 16 edges
 8. `scripts` - 15 edges
-9. `vitest` - 15 edges
+9. `writeAudit()` - 15 edges
 10. `requireRoute()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -64,17 +68,17 @@
   docs/DECISIONS.md → src/lib/scope.ts
 - `ADR-019 — Database-enforced consent and audit immutability` --references--> `withOrg()`  [INFERRED]
   docs/DECISIONS.md → src/lib/scope.ts
-- `main()` --calls--> `withOrg()`  [EXTRACTED]
-  prisma/seed.ts → src/lib/scope.ts
+- `T-030 - PDF metadata sanitiser` --references--> `parsePdfReport()`  [INFERRED]
+  docs/TASKS.md → src/lib/ingest/pdf.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (28 total, 3 thin omitted)
+## Communities (32 total, 3 thin omitted)
 
-### Community 0 - "package.json"
-Cohesion: 0.06
-Nodes (47): dependencies, @aws-sdk/client-s3@3.1188.0, @aws-sdk/s3-request-presigner@3.1188.0, better-auth@1.7.30, next@16.5.1, @prisma/client@6.19.3, react-dom@19.3.1, sharp@0.35.6 (+39 more)
+### Community 0 - "devDependencies"
+Cohesion: 0.13
+Nodes (15): devDependencies, eslint@10.16.0, prettier@3.10.2, tailwindcss@4.3.5, tsx@4.21.1, @types/node@24.10.1, @types/react@19.2.7, @types/react-dom@19.2.4 (+7 more)
 
 ### Community 1 - "Tasks"
 Cohesion: 0.06
@@ -85,20 +89,20 @@ Cohesion: 0.07
 Nodes (29): BETTER_AUTH_SECRET, BETTER_AUTH_URL, DATABASE_URL, POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, jobs, web (+21 more)
 
 ### Community 3 - "session.ts"
-Cohesion: 0.12
-Nodes (21): ClinicPage(), LabPage(), ReviewPage(), COPY, RoleWorkspace(), Action, ACTIONS, assertCan() (+13 more)
+Cohesion: 0.10
+Nodes (25): AppHomePage(), dynamic, ClinicPage(), LabPage(), ReviewPage(), COPY, RoleWorkspace(), Action (+17 more)
 
 ### Community 4 - "compilerOptions"
 Cohesion: 0.10
 Nodes (19): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+11 more)
 
 ### Community 5 - "scope.test.ts"
-Cohesion: 0.09
-Nodes (35): main(), ORGS, USERS, better-auth, @prisma/client, vitest, GET, POST (+27 more)
+Cohesion: 0.11
+Nodes (30): better-auth@1.7.30, main(), ORGS, USERS, better-auth, @prisma/client, GET, POST (+22 more)
 
 ### Community 6 - "Decision log"
 Cohesion: 0.08
-Nodes (24): ADR-001 — Clinical decision support, not diagnosis, ADR-002 — Consumer path is OCR-first, waveform analysis later, ADR-003 — Next.js monolith + one Python service, ADR-004 — pg-boss over Redis/BullMQ, ADR-005 — Playwright for PDF rendering, ADR-006 — Better Auth for sessions, orgs, and API keys, ADR-007 — Tenant isolation in the database, not only in code, ADR-008 — Analysis outputs are immutable and versioned (+16 more)
+Nodes (25): ADR-001 — Clinical decision support, not diagnosis, ADR-002 — Consumer path is OCR-first, waveform analysis later, ADR-003 — Next.js monolith + one Python service, ADR-004 — pg-boss over Redis/BullMQ, ADR-005 — Playwright for PDF rendering, ADR-006 — Better Auth for sessions, orgs, and API keys, ADR-007 — Tenant isolation in the database, not only in code, ADR-008 — Analysis outputs are immutable and versioned (+17 more)
 
 ### Community 7 - "db"
 Cohesion: 0.08
@@ -146,7 +150,7 @@ Nodes (9): assertAnalysable(), ConsentError, ConsentPurpose, ConsentRecord, CURR
 
 ### Community 18 - "Icon"
 Cohesion: 0.06
-Nodes (45): nextConfig, react@19.3.1, next, react, ConsentPage(), ERRORS, metadata, ConsumerPage() (+37 more)
+Nodes (44): nextConfig, next, react, ConsentPage(), ERRORS, metadata, ConsumerPage(), metadata (+36 more)
 
 ### Community 19 - "allowBuilds"
 Cohesion: 0.33
@@ -165,12 +169,28 @@ Cohesion: 0.11
 Nodes (25): pg-boss@12.41.0, pg-boss, sharp, AdminPage(), metadata, assessQuality(), clippedBlockRatio(), estimateSkew() (+17 more)
 
 ### Community 25 - "studies/route.ts"
-Cohesion: 0.17
-Nodes (14): fail(), inputTypeFor(), MESSAGES, POST(), DetectedFile, detectFile(), MAX_UPLOAD_BYTES, PreparedUpload (+6 more)
+Cohesion: 0.13
+Nodes (17): vitest@5.1.2, vitest, fail(), inputTypeFor(), MESSAGES, POST(), DetectedFile, detectFile() (+9 more)
 
 ### Community 26 - "CHANGELOG.md"
-Cohesion: 0.25
-Nodes (7): 2026-12-11 — Auth, sessions, and route guards, 2026-12-11 — Consent gate and audit log, 2026-12-11 — Consumer workspaces on sign-up, 2026-12-11 — Phase 4 foundation, 2026-12-11 — Upload, validation, and object storage, 2026-12-12 — Clinical UI system and page pass, 2026-12-12 — Queue, worker, and quality gate
+Cohesion: 0.22
+Nodes (8): 2026-12-11 — Auth, sessions, and route guards, 2026-12-11 — Consent gate and audit log, 2026-12-11 — Consumer workspaces on sign-up, 2026-12-11 — Phase 4 foundation, 2026-12-11 — Upload, validation, and object storage, 2026-12-12 — Clinical UI system and page pass, 2026-12-12 — PDF text-layer parser, 2026-12-12 — Queue, worker, and quality gate
+
+### Community 27 - "pdf.ts"
+Cohesion: 0.10
+Nodes (32): T-030 - PDF metadata sanitiser, pdf-lib@1.17.1, pdf-lib, ALIASES, distinctCodes(), escapeRegExp(), extractImpression(), extractMeasurements() (+24 more)
+
+### Community 29 - "dependencies"
+Cohesion: 0.13
+Nodes (15): dependencies, @aws-sdk/client-s3@3.1188.0, @aws-sdk/s3-request-presigner@3.1188.0, next@16.5.1, pdfjs-dist@6.5.438, @prisma/client@6.19.3, react@19.3.1, react-dom@19.3.1 (+7 more)
+
+### Community 30 - "package.json"
+Cohesion: 0.15
+Nodes (12): prisma@6.19.3, @tailwindcss/postcss@4.3.5, typescript@5.9.3, engines, node, name, packageManager, private (+4 more)
+
+### Community 31 - "eslint.config.mjs"
+Cohesion: 0.29
+Nodes (6): @eslint/js@9.39.1, globals@16.5.0, typescript-eslint@8.75.0, @eslint/js, globals, typescript-eslint
 
 ## Knowledge Gaps
 - **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -178,17 +198,17 @@ Nodes (7): 2026-12-11 — Auth, sessions, and route guards, 2026-12-11 — Conse
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `withOrg()` connect `scope.test.ts` to `Decision log`, `Icon`, `index.ts`, `studies/route.ts`, `CHANGELOG.md`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+- **Why does `vitest` connect `studies/route.ts` to `session.ts`, `scope.test.ts`, `wording.test.ts`, `consent.ts`, `index.ts`, `pdf.ts`, `package.json`?**
+  _High betweenness centrality (0.145) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `withOrg()` (e.g. with `2026-12-11 — Phase 4 foundation` and `ADR-017 — RLS via a non-superuser role and `app.current_org``) actually correct?**
   _`withOrg()` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Should `package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.05697278911564626 - nodes in this community are weakly interconnected._
-- **Why does `next` connect `Icon` to `package.json`, `studies/route.ts`, `scope.test.ts`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+- **Should `devDependencies` be split into smaller, more focused modules?**
+  _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
+- **Why does `withOrg()` connect `scope.test.ts` to `Decision log`, `Icon`, `index.ts`, `studies/route.ts`, `CHANGELOG.md`?**
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
 - **Should `Tasks` be split into smaller, more focused modules?**
   _Cohesion score 0.0625 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `scope.test.ts` to `package.json`, `session.ts`, `wording.test.ts`, `consent.ts`, `index.ts`, `studies/route.ts`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+- **Why does `next` connect `Icon` to `session.ts`, `scope.test.ts`, `studies/route.ts`, `dependencies`, `package.json`?**
+  _High betweenness centrality (0.089) - this node is a cross-community bridge._
 - **Should `web` be split into smaller, more focused modules?**
   _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
