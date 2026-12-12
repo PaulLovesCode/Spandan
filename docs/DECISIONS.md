@@ -143,7 +143,7 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 
 **Date:** 2026-12-11 · **Status:** accepted
 **Context:** The scaffold picked the current stable versions, and a few major versions were deliberately avoided.
-**Decision:** Next 16.5.1, React 19.3.1, Prisma 6.19.3 (not 7/8-rc), Better Auth 1.7.30, Zod 4.6.7, Tailwind 4.3.5, Vitest 5.1.2, ESLint 10.16.0 with typescript-eslint 8.75.0, TypeScript 5.9.3, pnpm 12.9.1, Postgres 16. Versions are pinned in `package.json` and `pnpm-lock.yaml`.
+**Decision:** Next 16.5.1, React 19.3.1, Prisma 6.19.3 (not 7/8-rc), Better Auth 1.7.30, Zod 4.6.7, Tailwind 4.3.5, Vitest 5.1.2, ESLint 10.16.0 with typescript-eslint 8.75.0, TypeScript 5.9.3, pnpm 12.9.1, Postgres 16, pdfjs-dist 6.5.438, pdf-lib 1.17.1 (dev only). Versions are pinned in `package.json` and `pnpm-lock.yaml`.
 **Consequences:** Upgrades are explicit changes. ESLint 10 needs typescript-eslint ≥ 8.75; older releases crash at startup.
 
 ---
@@ -207,5 +207,14 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 **Context:** The shell used bare Tailwind defaults: system font, grey cards, and no shared button or field styling. The product is trust-first and regulated, so the interface must stay calm and legible, carry no decorative motion, and keep triage colours reserved for triage. The brief asked for a considered visual pass, not a new component framework.
 **Decision:** Tokens live in `src/app/globals.css`. Warm paper replaces grey; deep pine is the only brand accent; triage red/amber/green/grey stay exactly as `REPORT_SPEC.md` §3 defines them. Newsreader (display) and Inter (UI) are loaded with `next/font`, and shared `.btn`, `.card`, `.field`, `.badge`, `.eyebrow` classes hold the repeated styling. Icons are five local SVGs rather than a new dependency. No shadows, gradients, or motion beyond 150 ms hover/focus colour changes; `prefers-reduced-motion` disables transitions.
 **Consequences:** `next build` fetches the two Google font families once; an offline CI must switch to `next/font/local` with woff2 files. Latin-only fonts fall back to system Noto for Indic scripts until those subsets are self-hosted. Triage colour is never the only signal: every badge also carries a dot, label, and text. shadcn/ui remains deferred per ADR-018.
+
+---
+
+## ADR-024 - PDF text layer via pdfjs-dist, fixtures via pdf-lib
+
+**Date:** 2026-12-12 - **Status:** accepted
+**Context:** T-010 needs the text layer and the position of each string, not a rendered image. Every machine vendor lays its table out differently, so a parser per vendor would not scale. Fixtures must be synthetic, which means generating PDFs rather than committing captures.
+**Decision:** `pdfjs-dist` 6.5.438 (Apache-2.0) extracts text items with coordinates. One alias table, not per-vendor parsers, recognises HR, PR, QRS, QT, Bazett/Fridericia QTc, and the three axes anywhere in a line. A layout is accepted only with at least three distinct codes; fewer is `unsupported_layout`, never a partial parse. A row without a numeric value is omitted. Plain `QTc` without a printed formula is dropped rather than assigned to Bazett. `pdf-lib` 1.17.1 (MIT, dev only) builds the five synthetic layouts in `src/test/fixtures/pdf-reports.ts`.
+**Consequences:** The alias table is tuned to the generated fixtures; real Indian printouts will add synonyms and possibly column-order parsing, so a de-identified capture set is still needed before launch. PDFs without a text layer return `unsupported_layout` and wait for OCR (T-011). Page rendering, and therefore the deferred PDF quality gate, is still open. PDF metadata is not stripped yet (T-030).
 
 

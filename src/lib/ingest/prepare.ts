@@ -14,8 +14,8 @@ export type PreparedUpload = {
 /**
  * Re-encodes images before storage: this drops EXIF (including GPS) and bakes
  * in orientation. PDFs are stored byte-for-byte; they carry no EXIF.
- * shortcut: PDF metadata and page-count detection, add a PDF sanitiser when the
- * PDF parser lands (T-010).
+ * shortcut: PDF metadata is stored byte-for-byte and not stripped; add a
+ * sanitiser before real PHI is processed (T-030).
  */
 export async function prepareUpload(
   detected: DetectedFile,

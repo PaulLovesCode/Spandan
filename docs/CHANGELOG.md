@@ -1,3 +1,25 @@
+## 2026-12-12 — PDF text-layer parser
+
+**What changed**
+
+- `src/lib/ingest/pdf.ts`: `parsePdfReport(bytes)` extracts the text layer with pdfjs-dist 6.5.438 and returns `{ measurements, impression, pageCount }` or one of `unsupported_layout` / `unreadable`.
+- Measurement alias table recognises HR, PR, QRS, QT, QTcB, QTcF, and P/QRS/T axes in columnar, two-column, dotted-leader, title-case, and multi-page layouts. Values keep their printed unit and reference range; every entry has `source: 'machine'`.
+- Gate: fewer than three distinct measurements is `unsupported_layout`, never a partial parse. A row without a numeric value is omitted. A plain `QTc` with no printed formula is dropped rather than assigned to Bazett.
+- The impression block is read verbatim from `IMPRESSION`, `INTERPRETATION`, `MACHINE INTERPRETATION`, or `CONCLUSION` and stops at footer markers.
+- Five synthetic fixtures built with pdf-lib 1.17.1 (dev only) in `src/test/fixtures/pdf-reports.ts`; they carry a "SYNTHETIC SAMPLE" banner and are not captures of real devices.
+- Tests: 10 new cases covering all five layouts plus unknown layout, partial parse, corrupt bytes, non-numeric value, and no-formula QTc.
+
+**Why**
+
+- T-010. The worker can now read a machine-emitted PDF without sending anything to a third party.
+
+**Still risky**
+
+- The alias table is fitted to synthetic layouts. Real Indian printouts will need a de-identified capture set and probably column-order parsing before launch.
+- Scans and encrypted PDFs are not read; a scan returns `unsupported_layout` and is the OCR path (T-011).
+- PDF metadata is stored byte-for-byte; a sanitiser is tracked as T-030.
+- The parser is not wired into the worker yet; T-011 owns the extraction pipeline.
+
 ## 2026-12-12 — Clinical UI system and page pass
 
 **What changed**

@@ -127,9 +127,9 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ---
 
-## T-010 — PDF text-layer parser
+## T-010 - PDF text-layer parser
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — pdfjs-dist text-layer extraction, a measurement alias table, and an impression-block extractor. Five synthetic layouts pass in `src/lib/ingest/pdf.test.ts`; a PDF with fewer than three known measurements, or no text layer at all, returns `unsupported_layout` (scans are the OCR path, T-011). PDF metadata is still stored byte-for-byte (T-030).**
 
 - Extract text and layout; locate the measurements block and impression block.
 - Machine-emitted measurement table parsed into `Measurement[]` with `source: "machine"`.
@@ -356,3 +356,15 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 - Device-classification opinion request.
 
 **AC:** every item in `COMPLIANCE.md §9` has an owner, a document, and a date.
+
+---
+
+## T-030 - PDF metadata sanitiser
+
+`[P0]`
+
+- Rewrite an uploaded PDF without document info, XMP metadata, thumbnails, or attachments before storage.
+- Keep the text layer and page geometry intact so the T-010 parser still reads it.
+- Reject an encrypted PDF at upload with a clear error code.
+
+**AC:** a fixture carrying author, title, creator, XMP, and an attachment is stored with none of them; the sanitised file still parses with `parsePdfReport`.
