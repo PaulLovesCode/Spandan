@@ -1,18 +1,33 @@
 import Link from 'next/link'
+import { DataRights } from '@/components/data-rights'
 import { requireRoute } from '@/lib/guards'
 import { activeConsents } from '@/lib/consent-read'
+import { deletionRequestsFor } from '@/lib/deletion'
+import { ownPatientId, patientReportRuns } from '@/lib/export'
 import { recentStudies } from '@/lib/study-read'
 import { studyStatusFor } from '@/lib/study-status'
 import { Icon } from '@/components/icons'
 
 export const metadata = { title: 'Your reports · Spandan' }
 
-export default async function ConsumerPage() {
+export default async function ConsumerPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string; error?: string }>
+}) {
   const ctx = await requireRoute('/consumer')
-  const [consents, studies] = await Promise.all([
+  const [consents, studies, patientId, query] = await Promise.all([
     activeConsents(ctx.orgId, ctx.user.id),
     recentStudies(ctx.orgId),
+    ownPatientId(ctx.orgId),
+    searchParams,
   ])
+  const [requests, reports] = patientId
+    ? await Promise.all([
+        deletionRequestsFor(ctx.orgId, patientId),
+        patientReportRuns(ctx.orgId, patientId),
+      ])
+    : [[], []]
   const analysis = consents.find((c) => c.purpose === 'ANALYSIS')
 
   return (
@@ -145,6 +160,18 @@ export default async function ConsumerPage() {
           </ul>
         )}
       </section>
+
+      {patientId ? (
+        <DataRights
+          patientId={patientId}
+          returnTo="/consumer"
+          requests={requests}
+          hasReports={reports.length > 0}
+          audience="consumer"
+          notice={query.notice}
+          error={query.error}
+        />
+      ) : null}
 
       <p className="border-t border-line pt-4 text-xs leading-relaxed text-ink-muted">
         AI-assisted analysis only, not a diagnosis. A qualified doctor has not reviewed anything

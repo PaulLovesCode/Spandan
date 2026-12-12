@@ -2,6 +2,7 @@ import { PgBoss } from 'pg-boss'
 
 export const QUALITY_QUEUE = 'study-quality'
 export const QUALITY_DEAD_QUEUE = 'study-quality-dead'
+export const PATIENT_PURGE_QUEUE = 'patient-purge'
 
 export type QualityJob = { studyId: string; orgId: string }
 
@@ -15,6 +16,9 @@ async function startBoss(): Promise<PgBoss> {
   boss.on('error', (error: Error) => console.error('[queue]', error.message))
   await boss.start()
   await boss.createQueue(QUALITY_DEAD_QUEUE, { retryLimit: 0 })
+  // T-022: a purge that fails (storage or DB) is retried on the next hourly run
+  // as well, so a single job retry is enough.
+  await boss.createQueue(PATIENT_PURGE_QUEUE, { retryLimit: 1 })
   await boss.createQueue(QUALITY_QUEUE, {
     retryLimit: 3,
     retryDelay: 30,

@@ -9,10 +9,20 @@ describe('policy', () => {
 
   it('matches the declared matrix for every role and action', () => {
     const allowed: Record<Role, string[]> = {
-      CONSUMER: ['patient:create', 'patient:read', 'study:create', 'study:read', 'report:read'],
+      CONSUMER: [
+        'patient:create',
+        'patient:read',
+        'patient:export',
+        'patient:delete',
+        'study:create',
+        'study:read',
+        'report:read',
+      ],
       CLINIC_DOCTOR: [
         'patient:create',
         'patient:read',
+        'patient:export',
+        'patient:delete',
         'study:create',
         'study:read',
         'report:read',
@@ -21,6 +31,8 @@ describe('policy', () => {
       LAB_ADMIN: [
         'patient:create',
         'patient:read',
+        'patient:export',
+        'patient:delete',
         'study:create',
         'study:read',
         'report:read',

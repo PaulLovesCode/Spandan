@@ -123,6 +123,7 @@ model Organisation {
   apiKeys            ApiKey[]
   idempotencyRecords IdempotencyRecord[]
   webhookEndpoints   WebhookEndpoint[]
+  deletionRequests   DeletionRequest[]
 
   @@map("organisation")
 }
@@ -455,6 +456,39 @@ model ReviewDecision {
 }
 
 // ---------- Audit ----------
+
+enum DeletionStatus {
+  PENDING
+  CANCELLED
+  COMPLETED
+}
+
+/**
+ * T-022: a request survives the patient it targets, because the row carries the
+ * receipt of what was purged. No foreign key to patient on purpose.
+ */
+model DeletionRequest {
+  id            String         @id @default(uuid())
+  orgId         String
+  patientId     String
+  // Set when a consumer requests erasure of their own record.
+  subjectUserId String?
+  // Staff member or consumer user who asked; kept as a plain id for the receipt.
+  requestedBy   String?
+  requestedAt   DateTime       @default(now())
+  // requestedAt + 30 days; the purge job runs after this timestamp.
+  executeAfter  DateTime
+  status        DeletionStatus @default(PENDING)
+  cancelledAt   DateTime?
+  completedAt   DateTime?
+  receipt       Json?
+
+  org Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, status, executeAfter])
+  @@index([patientId])
+  @@map("deletion_request")
+}
 
 model AuditEvent {
   id          String   @id @default(uuid())

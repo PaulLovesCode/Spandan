@@ -272,7 +272,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-022 — Deletion and export
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — a deletion request starts a 30-day grace period and can be cancelled; an hourly worker job purges each due patient's stored objects, studies, runs, reports, review rows, consents, and patient row, and stores a receipt of what was removed. Data export is one JSON document plus a merged PDF of every report, generated from the same verified-aware payload the screen uses (ADR-034). A 50-report export rendered and merged in 15.7 s in a live check.**
 
 - Deletion request → 30-day grace → hard delete + object purge + audit receipt.
 - Data export (JSON + PDFs) for the data principal.

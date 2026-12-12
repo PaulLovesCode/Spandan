@@ -7,6 +7,8 @@ import type { Role } from './roles'
 export const ACTIONS = [
   'patient:create',
   'patient:read',
+  'patient:export',
+  'patient:delete',
   'study:create',
   'study:read',
   'report:read',
@@ -19,12 +21,30 @@ export const ACTIONS = [
 export type Action = (typeof ACTIONS)[number]
 
 const MATRIX: Record<Role, readonly Action[]> = {
-  CONSUMER: ['patient:create', 'patient:read', 'study:create', 'study:read', 'report:read'],
-  CLINIC_DOCTOR: ['patient:create', 'patient:read', 'study:create', 'study:read', 'report:read'],
+  CONSUMER: [
+    'patient:create',
+    'patient:read',
+    'patient:export',
+    'patient:delete',
+    'study:create',
+    'study:read',
+    'report:read',
+  ],
+  CLINIC_DOCTOR: [
+    'patient:create',
+    'patient:read',
+    'patient:export',
+    'patient:delete',
+    'study:create',
+    'study:read',
+    'report:read',
+  ],
   LAB_OPERATOR: ['study:create', 'study:read', 'report:read'],
   LAB_ADMIN: [
     'patient:create',
     'patient:read',
+    'patient:export',
+    'patient:delete',
     'study:create',
     'study:read',
     'report:read',

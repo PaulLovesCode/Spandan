@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
   CreateBucketCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
@@ -66,6 +67,11 @@ export async function signedReadUrl(key: string): Promise<string> {
   return getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket, Key: key }), {
     expiresIn: 300,
   })
+}
+
+/** S3 delete is idempotent: a missing key is a success. */
+export async function deleteObject(key: string): Promise<void> {
+  await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }))
 }
 
 export async function getObject(key: string): Promise<Buffer> {

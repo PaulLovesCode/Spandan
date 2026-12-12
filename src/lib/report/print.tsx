@@ -1,4 +1,6 @@
-import { renderToStaticMarkup } from 'react-dom/server'
+// The edge build is the same React renderer, but Next refuses an app-route
+// chain that imports 'react-dom/server'. PDF export (T-022) runs in a route.
+import { renderToStaticMarkup } from 'react-dom/server.edge'
 import { ClinicReport, ConsumerReport, LabReport } from '@/components/report/renderers'
 import { DISCLAIMERS } from '@/lib/disclaimers'
 import type { ReportPayload } from './payload'

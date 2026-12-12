@@ -1,8 +1,9 @@
 import type { Job } from 'pg-boss'
 import { StudyStatus } from '@prisma/client'
-import { QUALITY_QUEUE, queue, type QualityJob } from '../lib/queue'
+import { QUALITY_QUEUE, PATIENT_PURGE_QUEUE, queue, type QualityJob } from '../lib/queue'
 import { withOrg } from '../lib/scope'
 import { writeAudit } from '../lib/audit'
+import { purgeDuePatients } from '../lib/deletion'
 import { getObject } from '../lib/storage'
 import { assessImage } from '../lib/quality/image'
 import type { QualityReport } from '../lib/quality/assess'
@@ -130,6 +131,17 @@ async function main(): Promise<void> {
   )
 
   console.info('[worker] quality worker ready')
+
+  // T-022: hourly sweep. Due requests carry their own executeAfter, so the cron
+  // only decides how often we look, never when data is removed.
+  await boss.schedule(PATIENT_PURGE_QUEUE, '15 * * * *')
+  await boss.work(PATIENT_PURGE_QUEUE, async () => {
+    const result = await purgeDuePatients()
+    if (result.purged + result.failed > 0) {
+      console.info('[worker] purge', result.purged, 'failed', result.failed)
+    }
+  })
+  console.info('[worker] purge worker ready')
 
   const stop = async () => {
     await boss.stop()

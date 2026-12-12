@@ -1,3 +1,25 @@
+## 2026-12-12 - Deletion requests with a grace period, and data export
+
+**What changed**
+
+- `deletion_request` (RLS-scoped, one pending request per patient) records who asked and an `executeAfter` of 30 days. No free-text reason is stored, because the request row survives the purge. Requesting removes nothing; a pending request can be cancelled. Both actions are audited.
+- An hourly worker job sweeps organisations and purges each due request: stored objects first, then studies (cascading files, runs, reports, reviews, and assignments), then consents, then the patient row, all inside one org-scoped transaction. The receipt (studies, files, runs, reports, reviews, consents, objects) is stored on the request and in the audit log. If an object cannot be removed, no row is touched and the next run retries.
+- `GET /api/patients/[id]/export` returns one JSON document (`spandan-export/1`) with the patient, consents, studies, files (mime, bytes, SHA-256, no storage keys), analysis payloads, reports, review decisions, and deletion history. `GET /api/patients/[id]/export/reports` renders every report with the same verified-aware payload the screen uses, then merges them into one PDF with `pdf-lib`.
+- A shared `DataRights` card on the clinic patient page and the consumer page offers both downloads and the deletion request/cancel flow. New policy actions `patient:export` and `patient:delete` are granted to CONSUMER, CLINIC_DOCTOR, LAB_ADMIN, and ADMIN, not to CARDIOLOGIST or LAB_OPERATOR.
+
+**Why**
+
+- T-022 / ADR-034. The data principal has a right to a copy and to erasure; a grace period makes erasure reversible and the receipt makes it provable.
+
+**Still risky**
+
+- The purge job scans every organisation each hour; an index of tenants with pending deletions is the upgrade when tenant count grows.
+- A 50-report export holds all rendered PDFs in memory before merging; the report cap and streaming are follow-ups.
+- Export downloads are audited but not rate-limited.
+- Deletion is irreversible after the grace period, by design; the request row survives the patient so the receipt remains.
+
+---
+
 ## 2026-12-12 — Lab API v1 with keys, idempotency, and webhooks
 
 **What changed**

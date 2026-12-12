@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { DataRights } from '@/components/data-rights'
 import { Icon } from '@/components/icons'
 import { PatientTimeline } from '@/components/patients/timeline'
+import { deletionRequestsFor } from '@/lib/deletion'
 import { requireRoute } from '@/lib/guards'
 import { patientTimeline } from '@/lib/patients'
 
@@ -14,13 +16,21 @@ const SEX_LABEL: Record<string, string> = {
   UNKNOWN: 'sex not recorded',
 }
 
-export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PatientPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ notice?: string; error?: string }>
+}) {
   const ctx = await requireRoute('/clinic')
   const { id } = await params
+  const query = await searchParams
   const timeline = await patientTimeline(ctx.orgId, id)
   if (!timeline) notFound()
 
   const { patient, studies } = timeline
+  const requests = await deletionRequestsFor(ctx.orgId, id)
   const age = patient.ageYears === null ? 'Age not recorded' : `${patient.ageYears} years`
 
   return (
@@ -52,6 +62,16 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
       </div>
 
       <PatientTimeline patient={patient} studies={studies} />
+
+      <DataRights
+        patientId={patient.id}
+        returnTo={`/clinic/patients/${patient.id}`}
+        requests={requests}
+        hasReports={studies.some((study) => study.run?.report)}
+        audience="clinic"
+        notice={query.notice}
+        error={query.error}
+      />
     </div>
   )
 }
