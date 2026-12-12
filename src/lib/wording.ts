@@ -8,9 +8,16 @@ const FORBIDDEN: readonly { pattern: RegExp; why: string }[] = [
   { pattern: /\byour (ecg|heart) is (normal|healthy|fine)\b/i, why: 'no verdicts' },
   { pattern: /\bhealthy heart\b/i, why: 'no verdicts' },
   { pattern: /\bno abnormality\b/i, why: 'no verdicts' },
+  {
+    pattern: /(?<!not a )\bdiagnosis\b/i,
+    why: 'AI-assisted analysis only; the disclaimer may say "not a diagnosis"',
+  },
+  { pattern: /(?<!not )\bdiagnosed\b/i, why: 'no diagnosis' },
+  { pattern: /\bdetect(s|ed)?\b/i, why: 'no detection claim' },
+  { pattern: /\baccura(te|cy)\b/i, why: 'no accuracy claim before an Indian validation study' },
   { pattern: /\b(detected|diagnosed with) disease\b/i, why: 'no diagnosis' },
   { pattern: /\bai diagnosis\b/i, why: 'AI-assisted analysis only' },
-  { pattern: /\bclinically validated\b/i, why: 'no validation claim exists for India' },
+  { pattern: /(?<!not )\bclinically validated\b/i, why: 'no validation claim exists for India' },
   {
     pattern: /\b\d{1,3}(\.\d+)?\s?% (accuracy|sensitivity|specificity)\b/i,
     why: 'no accuracy numbers',

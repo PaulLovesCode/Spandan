@@ -225,7 +225,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-018 — Wording policy tests
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — the forbidden list now covers diagnosis/diagnosed/detect/accurate, normal-ECG verdicts, healthy heart, no abnormality, AI-diagnosis, validation, and accuracy claims, while allowing the required "not a diagnosis" and "not clinically validated" disclaimers. `scanMessageFiles` walks nested catalogs and reports the file and dotted key. Tests scan the rendered consumer report, pin the six compliance strings byte-for-byte, and scan every `src/messages/*.json` that exists; locale files arrive in T-023, and the same test then covers them without changes (ADR-013).**
 
 - Forbidden list: diagnosis, diagnosed, detects, normal ECG, healthy heart, accurate.
 - Required list: disclaimer, unverified label, emergency copy.

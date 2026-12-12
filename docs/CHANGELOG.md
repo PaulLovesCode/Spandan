@@ -1,3 +1,21 @@
+## 2026-12-12 — Wording policy coverage
+
+**What changed**
+
+- Forbidden list extended to verdict and claim forms: `diagnosis`/`diagnosed` (except the required "not a …" disclaimers), `detect`/`detected`, `accurate`/`accuracy`, plus the existing normal-ECG, healthy-heart, validation, and percentage-accuracy patterns.
+- `src/lib/wording-scan.ts`: `scanMessageFiles` walks nested catalogs and reports the source file and dotted key for each violation.
+- Tests now scan the rendered consumer report, pin all six canonical compliance strings, and scan any `src/messages/*.json` files that ship. A catalog fixture proves a bad key is reported as `src/messages/en.json` → `consumer.result`.
+- Fixed two disclaimer mismatches found by the new pin: the clinic sentence was missing its second half, and the emergency text differed by one apostrophe.
+
+**Why**
+
+- T-018 / ADR-013. Copy review should fail CI with a location, not rely on a reviewer spotting a verdict word.
+
+**Still risky**
+
+- No locale files exist yet (T-023), so the locale-file scan passes vacuously until translations land.
+- The scan is a phrase list, not a language model; a novel claim form can slip through and still needs human review.
+
 ## 2026-12-12 — Report data contract and renderers
 
 **What changed**

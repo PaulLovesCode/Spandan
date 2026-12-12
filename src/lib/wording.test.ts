@@ -1,5 +1,12 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { ConsumerReport } from '@/components/report/renderers'
+import { reportPayloadSchema } from '@/lib/report/payload'
 import { DISCLAIMERS } from './disclaimers'
+import { scanMessageFiles } from './wording-scan'
 import {
   assertHasDisclaimer,
   assertNoDiagnosticClaim,
@@ -44,13 +51,20 @@ describe('wording policy', () => {
     'Your ECG is normal.',
     'No abnormality was found.',
     'This is a normal ECG.',
-    'Our AI diagnosis is stable.',
+    'Diagnosis: sinus rhythm.',
+    'Tachycardia is detected.',
     'The model is clinically validated.',
     '99.1% accuracy in our study.',
+    'An accurate reading.',
     'You have a healthy heart.',
   ])('rejects %s', (text) => {
     expect(findWordingViolations(text).length).toBeGreaterThan(0)
     expect(() => assertNoDiagnosticClaim(text)).toThrow(WordingError)
+  })
+
+  it('allows the required "not a diagnosis" disclaimer', () => {
+    expect(findWordingViolations('This is not a diagnosis.')).toEqual([])
+    expect(findWordingViolations(DISCLAIMERS.api)).toEqual([])
   })
 
   it('requires the disclaimer in consumer copy', () => {
@@ -60,5 +74,93 @@ describe('wording policy', () => {
     expect(() => assertHasDisclaimer('ECG looks fine', DISCLAIMERS.consumerTop)).toThrow(
       WordingError,
     )
+  })
+
+  it('names the file and key when a catalog contains forbidden wording', () => {
+    const findings = scanMessageFiles([
+      {
+        source: 'src/messages/en.json',
+        data: {
+          consumer: {
+            result: 'Your ECG is normal.',
+            steps: ['Rest', 'An accurate reading.'],
+          },
+        },
+      },
+    ])
+    expect(findings).toEqual([
+      {
+        source: 'src/messages/en.json',
+        path: 'consumer.result',
+        why: ['no verdicts'],
+      },
+      {
+        source: 'src/messages/en.json',
+        path: 'consumer.steps[1]',
+        why: ['no accuracy claim before an Indian validation study'],
+      },
+    ])
+  })
+
+  it('scans every locale file that ships', () => {
+    const directory = 'src/messages'
+    if (!fs.existsSync(directory)) return
+    const files = fs
+      .readdirSync(directory)
+      .filter((file) => file.endsWith('.json'))
+      .map((file) => ({
+        source: path.join(directory, file),
+        data: JSON.parse(fs.readFileSync(path.join(directory, file), 'utf8')) as unknown,
+      }))
+    expect(scanMessageFiles(files)).toEqual([])
+  })
+
+  it('never renders forbidden wording in the consumer report', () => {
+    const payload = reportPayloadSchema.parse({
+      meta: {
+        reportId: 'rpt_wording',
+        kind: 'consumer',
+        language: 'en-IN',
+        generatedAt: '2026-12-12T10:00:00+05:30',
+        status: 'ai_only',
+        modelVersion: 'stub-0.1',
+        coverage: 'full',
+        confidence: 0.8,
+        qrToken: 'tok_wording',
+      },
+      patient: {
+        displayName: 'Synthetic Patient',
+        ageYears: 41,
+        sex: 'female',
+        patientRef: 'P-001',
+        recordedAt: '2026-12-12T09:50:00+05:30',
+      },
+      technical: {
+        source: 'photo',
+        deviceLabel: null,
+        paperSpeedMmPerSec: 25,
+        gainMmPerMv: 10,
+        leads: ['I', 'II', 'V1'],
+        samplingHz: null,
+        durationSec: null,
+        filters: null,
+      },
+      measurements: [
+        { code: 'hr', label: 'Heart rate', value: 78, unit: 'bpm', source: 'ai' },
+        { code: 'qt', label: 'QT interval', value: null, unit: 'ms', source: 'ai' },
+      ],
+      machineImpression: null,
+      findings: [{ code: 'sinus', label: 'Synthetic finding', severity: 'info', confidence: 0.8 }],
+      triage: { level: 'green', reasonCodes: [], nextStep: DISCLAIMERS.consumerFooter },
+      review: null,
+      limitations: [],
+      disclaimers: [],
+    })
+
+    const html = renderToStaticMarkup(createElement(ConsumerReport, { payload }))
+    expect(scanMessageFiles([{ source: 'ConsumerReport', data: html }])).toEqual([])
+    expect(html).toContain(DISCLAIMERS.unverifiedLabel)
+    expect(html).toContain(DISCLAIMERS.consumerTop)
+    expect(html).toContain(DISCLAIMERS.consumerFooter)
   })
 })
