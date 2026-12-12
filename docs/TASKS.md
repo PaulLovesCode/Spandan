@@ -162,9 +162,9 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ---
 
-## T-013 — Python ECG analysis service
+## T-013 - Python ECG analysis service
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — FastAPI `POST /analyse` takes canonical signal JSON and returns measurements, axes, per-lead ST, findings, confidence, and coverage. Deterministic engine: HR/RR from band-passed R peaks, PR/QRS/QT from a median beat, Bazett + Fridericia, frontal axes from I/aVF, ST at J+60 ms; out-of-range values are omitted. Flatline or fewer than three beats returns `cannot_assess`. Model adapter is a `stub` that never returns a finding. 29 pytest cases pass, including 20 synthetic rate fixtures within ±5 bpm. PTB-XL fixtures are not vendored because tests must not use the network (see ADR-025).**
 
 - FastAPI service with one endpoint: canonical JSON → findings + confidence + coverage.
 - Measurement engine: rate, RR, PR, QRS, QT/QTc (Bazett + Fridericia), axes, per-lead ST.

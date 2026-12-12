@@ -1,3 +1,23 @@
+## 2026-12-12 — Python ECG analysis service
+
+**What changed**
+
+- `services/ecg/` is a FastAPI service with `POST /analyse` (canonical signal in; measurements, axes, per-lead ST, findings, confidence, coverage out) and `GET /health`.
+- Deterministic measurement engine (`app/measure.py`): band-passed R-peak detection for HR/RR, a median beat for PR/QRS/QT, Bazett and Fridericia corrections, frontal axes from leads I and aVF, and ST at J+60 ms. Values outside physiological guards are omitted; flatline, short records, and fewer than three beats return `cannot_assess` with a reason code.
+- `app/model.py`: `ModelAdapter` protocol plus a `stub` that returns no findings and zero confidence.
+- Pinned Python deps: FastAPI 0.168.0, uvicorn 0.56.0, numpy 2.5.5, scipy 1.18.1, pydantic 2.14.4, pytest 9.2.0, httpx 0.29.0, ruff 0.17.7.
+- 29 pytest cases: 20 synthetic rate fixtures within ±5 bpm, interval ranges, per-lead ST coverage, flatline `cannot_assess`, stub never finding, payload validation, and a p95-style single-record timing check.
+
+**Why**
+
+- T-013 / ADR-025. Launches the analysis boundary before any model exists, so the product can say "AI-assisted analysis" without inventing a finding.
+
+**Still risky**
+
+- The engine is not clinically validated; ST and delineation accuracy are unmeasured. PTB-XL is not vendored, so the 20 fixtures are synthetic rather than the real record set the task names.
+- The service is not wired into the worker yet (T-015/T-016), and there is no Docker image or compose entry.
+- A model adapter exists but no model does; `stub` is the only implementation.
+
 ## 2026-12-12 — Canonical signal format and parsers
 
 **What changed**

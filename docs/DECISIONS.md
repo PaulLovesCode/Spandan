@@ -218,3 +218,12 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 **Consequences:** The alias table is tuned to the generated fixtures; real Indian printouts will add synonyms and possibly column-order parsing, so a de-identified capture set is still needed before launch. PDFs without a text layer return `unsupported_layout` and wait for OCR (T-011). Page rendering, and therefore the deferred PDF quality gate, is still open. PDF metadata is not stripped yet (T-030).
 
 
+
+---
+
+## ADR-025 - Deterministic measurement engine, stub model first
+
+**Date:** 2026-12-12 - **Status:** accepted
+**Context:** T-013 needs numbers a clinician could sanity-check, without any trained model and without claiming accuracy. A model cannot be validated on synthetic data, and there is no de-identified Indian dataset yet.
+**Decision:** The FastAPI service has one endpoint, `POST /analyse`, taking the canonical signal JSON and returning measurements, axes, per-lead ST, findings, confidence, and coverage. Measurements are deterministic (`numpy`/`scipy`): band-passed R-peak detection for HR/RR, a median beat for PR/QRS/QT, Bazett and Fridericia corrections, frontal axes from leads I and aVF, and ST at J+60 ms. Any interval outside a physiological guard is omitted, not clamped. A flatline, a short record, or fewer than three beats returns `cannot_assess` with a reason code. The model adapter is an interface; the shipped `stub` returns zero findings and zero confidence. Values are pinned in `services/ecg/pyproject.toml` and `uv.lock`.
+**Consequences:** The pipeline is testable end to end before a model exists and the report can say "AI-assisted analysis" without a fabricated finding. The measurement engine is not a diagnostic algorithm: real-world validation, including ST and delineation accuracy, has not been done. PTB-XL fixtures are not vendored because tests must not use the network; the 20 rate fixtures are synthetic, and a de-identified PTB-XL subset is still required for a real accuracy check. The service has no database and stores nothing.
