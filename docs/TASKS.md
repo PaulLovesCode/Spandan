@@ -175,9 +175,9 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ---
 
-## T-014 — Triage rules engine
+## T-014 - Triage rules engine
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — one versioned rule table in `src/lib/triage/`; red rules for STEMI-pattern (two contiguous leads), VT, severe bradycardia, rapid AF, and high-grade AV block; amber rules for rate, intervals, axis, and ST depression; cannot-assess/low-quality/no-coverage are `unknown`, never green. `evaluateTriage` returns the rule version with every result. A SHA-256 snapshot of the threshold table fails CI if a threshold changes without a version bump. 23 tests, including a positive and negative fixture per red rule (ADR-026).**
 
 - Table-driven rules file with version ID.
 - Red rules: STEMI-pattern, VT, severe bradycardia, rapid AF, high-grade AV block.

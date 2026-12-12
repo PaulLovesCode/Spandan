@@ -1,3 +1,22 @@
+## 2026-12-12 — Triage rules engine
+
+**What changed**
+
+- `src/lib/triage/rules.ts`: one ordered, versioned rule table and one threshold object. Red: STEMI pattern (two contiguous leads above the limb/precordial gate), VT (finding or wide-complex tachycardia), severe bradycardia < 40 bpm, rapid AF at ≥ 150 bpm, high-grade AV block finding.
+- Amber: tachycardia > 100, bradycardia 40–50, wide QRS, prolonged PR, prolonged QTc, QRS axis deviation, contiguous ST depression.
+- `src/lib/triage/engine.ts`: `evaluateTriage` applies red, then unknown (cannot-assess, quality < 40, no coverage), then amber, then green; every result carries `ruleVersion`.
+- 23 tests, including positive and negative fixtures for every red rule, unknown-never-green, and a SHA-256 snapshot of the threshold table pinned to the rule version.
+
+**Why**
+
+- T-014 / ADR-026. Triage decisions are now a reviewable table, not branches scattered through the UI.
+
+**Still risky**
+
+- Thresholds are placeholders copied from `REPORT_SPEC.md`; cardiologist sign-off is still required.
+- VT, rapid AF, and high-grade AV block depend on findings or rhythm that the current stub never emits, so those rules are proven only by fixtures.
+- The engine is not wired into the report or emergency screen yet; T-015 owns that flow.
+
 ## 2026-12-12 — Python ECG analysis service
 
 **What changed**
