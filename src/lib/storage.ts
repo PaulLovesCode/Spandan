@@ -67,3 +67,9 @@ export async function signedReadUrl(key: string): Promise<string> {
     expiresIn: 300,
   })
 }
+
+export async function getObject(key: string): Promise<Buffer> {
+  const response = await s3().send(new GetObjectCommand({ Bucket: bucket, Key: key }))
+  if (!response.Body) throw new Error('Storage returned an empty object')
+  return Buffer.from(await response.Body.transformToByteArray())
+}

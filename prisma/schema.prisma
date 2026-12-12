@@ -200,6 +200,7 @@ enum InputType {
 enum StudyStatus {
   UPLOADED
   PROCESSING
+  QUALITY_CHECKED
   ANALYSED
   FAILED
 }
@@ -212,6 +213,11 @@ model EcgStudy {
   consentId  String
   inputType  InputType
   status     StudyStatus @default(UPLOADED)
+  // Result of the quality gate (docs/TASKS.md T-009). Null means not yet run.
+  quality        Json?
+  qualityCheckedAt DateTime?
+  // Stable machine code for the last failure, e.g. quality_too_low.
+  failureCode    String?
   capturedAt DateTime?
   createdAt  DateTime    @default(now())
 

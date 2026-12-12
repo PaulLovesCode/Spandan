@@ -7,7 +7,7 @@ export function recentStudies(orgId: string) {
       where: { orgId },
       orderBy: { createdAt: 'desc' },
       take: 20,
-      select: { id: true, inputType: true, status: true, createdAt: true },
+      select: { id: true, inputType: true, status: true, failureCode: true, createdAt: true },
     }),
   )
 }

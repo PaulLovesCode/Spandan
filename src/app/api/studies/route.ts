@@ -5,6 +5,7 @@ import { writeAudit } from '@/lib/audit'
 import { detectFile } from '@/lib/ingest/magic'
 import { MAX_UPLOAD_BYTES, prepareUpload } from '@/lib/ingest/prepare'
 import { newStorageKey, putObject } from '@/lib/storage'
+import { enqueueQuality } from '@/lib/queue'
 import type { InputType } from '@prisma/client'
 
 const MESSAGES: Record<string, string> = {
@@ -100,7 +101,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     return study
   })
 
-  // shortcut: a DB failure after put leaves an orphan object, add an object
-  // sweeper when the worker exists (T-008).
+  // pg-boss cannot join the Prisma transaction, so this is sent after commit.
+  // If it fails the study stays UPLOADED with no job; the retry window is
+  // covered by the worker's retry, not by a re-enqueue yet.
+  // shortcut: enqueue-after-commit without an outbox, add one if stranded
+  // studies are ever observed.
+  try {
+    await enqueueQuality({ studyId: study.id, orgId: ctx.orgId })
+  } catch {
+    console.error('[queue] could not enqueue study', study.id)
+  }
+
+  // shortcut: a DB failure after put leaves an orphan object; add an object
+  // sweeper when the worker has storage maintenance (T-008 follow-up).
   return NextResponse.json({ studyId: study.id }, { status: 201 })
 }

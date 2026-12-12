@@ -1,3 +1,35 @@
+## 2026-12-12 — Queue, worker, and quality gate
+
+**What changed**
+
+- pg-boss 12.41.0 queue (`study-quality`), worker (`pnpm worker`), 3 retries with backoff,
+  120 s expiry, and a dead-letter queue.
+- Uploads enqueue a quality job after the study commits; a duplicate or replayed job is a no-op
+  because the worker claims the study with `qualityCheckedAt = null`.
+- Quality gate: Laplacian-variance blur, projection-profile skew, block-based glare, resolution,
+  and blank-page detection. Reasons are codes (`blank_page`, `blurry`, `skewed`, `glaring`,
+  `low_resolution`) stored on `ecg_study.quality`, with `qualityCheckedAt` and `failureCode`.
+- PDFs are marked `deferred` (quality needs page rendering, T-010), not guessed.
+- Consumer report labels now show quality-check outcomes and a retake prompt.
+- Admin page shows live queue counts and dead-letter totals; seeded `admin@example.test`.
+- Migration adds `QUALITY_CHECKED`, `quality`, `qualityCheckedAt`, and `failureCode`.
+
+**Why**
+
+- T-008 and the image half of T-009. The pipeline now persists a real first stage instead of
+  leaving every upload in `UPLOADED`.
+
+**Still risky**
+
+- Enqueue is not transactional with the study insert; a crash in that window strands the study
+  with no job (ADR-022).
+- Killed-mid-job recovery relies on pg-boss expiry; a literal kill was not tested, only worker
+  restart with a queued job.
+- Quality thresholds and the glare heuristic are placeholders calibrated on synthetic images.
+  The 20-image real fixture set does not exist yet.
+- PDF quality is deferred until T-010; a PDF can reach `QUALITY_CHECKED` without any image check.
+- The worker logs study UUIDs (not patient data), but no structured logging or request ids yet.
+
 ## 2026-12-11 — Upload, validation, and object storage
 
 **What changed**

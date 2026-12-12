@@ -77,7 +77,8 @@ Pin exact versions in `package.json` / `pyproject.toml` when scaffolding and rec
 
 ```bash
 pnpm install
-pnpm dev                 # web + worker
+pnpm dev                 # web app only
+pnpm worker              # pg-boss worker (separate process)
 pnpm build
 pnpm lint                # eslint + prettier --check
 pnpm typecheck

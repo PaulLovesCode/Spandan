@@ -80,8 +80,8 @@ export function UploadForm() {
       <div className="grid gap-3 rounded-card border border-line bg-surface p-5">
         <h2 className="text-lg font-semibold">Report received</h2>
         <p className="text-sm text-ink-muted">
-          Your file is stored securely. Automated analysis is not enabled yet, so no result has been
-          produced.
+          Your file is stored securely. A quality check runs next. Automated analysis is not enabled
+          yet, so no result has been produced.
         </p>
         <p className="text-xs text-ink-muted">Reference {state.studyId}</p>
         <Link href="/consumer" className="w-fit rounded border border-line px-4 py-2 text-sm">

@@ -8,6 +8,7 @@ import type { Role } from '../src/lib/roles'
 const LAB_ORG_ID = '11111111-1111-4111-8111-111111111111'
 const CLINIC_ORG_ID = '22222222-2222-4222-8222-222222222222'
 const CONSUMER_ORG_ID = '33333333-3333-4333-8333-333333333333'
+const INTERNAL_ORG_ID = '44444444-4444-4444-8444-444444444444'
 const CONSUMER_USER_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
 
 const ORGS = [
@@ -25,6 +26,11 @@ const ORGS = [
     id: CONSUMER_ORG_ID,
     name: 'Synthetic Consumer Space',
     type: 'CONSUMER' as const,
+  },
+  {
+    id: INTERNAL_ORG_ID,
+    name: 'Synthetic Operations',
+    type: 'INTERNAL' as const,
   },
 ]
 
@@ -63,6 +69,13 @@ const USERS: { id: string; email: string; name: string; orgId: string; role: Rol
     name: 'Synthetic Patient',
     orgId: CONSUMER_ORG_ID,
     role: 'CONSUMER',
+  },
+  {
+    id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    email: 'admin@example.test',
+    name: 'Synthetic Administrator',
+    orgId: INTERNAL_ORG_ID,
+    role: 'ADMIN',
   },
 ]
 

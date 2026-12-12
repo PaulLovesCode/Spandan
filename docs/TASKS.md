@@ -106,7 +106,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-008 — Queue and worker
 
-`[P0]`
+`[P0]` · **Status: in progress (2026-12-12) — pg-boss queue, worker, per-stage status, 3 retries, dead-letter queue, and an admin queue view done. Enqueue happens after commit, not in the study transaction (pg-boss cannot join a Prisma transaction). Idempotency is a conditional claim on the study plus a singleton key. A job survives a worker restart; a literal kill mid-job relies on pg-boss expiry and is not yet tested end-to-end.**
 
 - pg-boss setup; enqueue transactionally with the study row.
 - Per-stage status; max 3 retries; dead-letter visible to admin.
@@ -118,7 +118,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-009 — Quality gate
 
-`[P0]`
+`[P0]` · **Status: in progress (2026-12-12) — Laplacian blur, projection-profile skew, block-based glare, resolution, and blank-page checks with reason codes and thresholds in config. Fixtures are synthetic; the 20-image real capture set is not collected. PDF quality is deferred until the page renderer exists (T-010), so a PDF is not quality-gated yet.**
 
 - Blur (Laplacian variance), skew (Hough), glare mask, resolution, page detected.
 - Thresholds in config with fixtures; reason codes returned, not booleans.

@@ -6,10 +6,18 @@ import { recentStudies } from '@/lib/study-read'
 export const metadata = { title: 'Your reports · Spandan' }
 
 const STATUS_LABEL: Record<string, string> = {
-  UPLOADED: 'Received, waiting for analysis',
-  PROCESSING: 'Being analysed',
+  UPLOADED: 'Received, waiting for the quality check',
+  PROCESSING: 'Quality check in progress',
+  QUALITY_CHECKED: 'Quality checked, waiting for analysis',
   ANALYSED: 'Automated analysis ready (not reviewed by a doctor)',
-  FAILED: 'Could not be analysed',
+  FAILED: 'Could not be processed',
+}
+
+function statusLabel(study: { status: string; failureCode: string | null }): string {
+  if (study.status === 'FAILED' && study.failureCode === 'quality_too_low') {
+    return 'Quality too low — please retake the photo or scan'
+  }
+  return STATUS_LABEL[study.status] ?? 'Unknown status'
 }
 
 export default async function ConsumerPage() {
@@ -76,7 +84,7 @@ export default async function ConsumerPage() {
                     {study.createdAt.toLocaleDateString('en-IN')}
                   </time>
                 </span>
-                <span className="text-ink-muted">{STATUS_LABEL[study.status]}</span>
+                <span className="text-ink-muted">{statusLabel(study)}</span>
               </li>
             ))}
           </ul>

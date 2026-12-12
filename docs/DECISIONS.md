@@ -190,4 +190,13 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 **Decision:** Dev uses SeaweedFS (`chrislusf/seaweedfs`, digest pinned) as the S3 endpoint at `http://localhost:8333`. The app only speaks the S3 API, so no production code depends on SeaweedFS. Pinned additions: `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` 3.1188.0, `sharp` 0.35.6.
 **Consequences:** SeaweedFS does not implement SSE-S3, so local runs set `S3_SSE=off`. Production must keep `S3_SSE=AES256` and use a store that supports it. The unsigned-bucket dev setup is local-only; production buckets stay private.
 
+---
+
+## ADR-022 - pg-boss queue, enqueue-after-commit, and placeholder quality thresholds
+
+**Date:** 2026-12-12 - **Status:** accepted
+**Context:** T-008 needs durable jobs, retries, and a dead-letter queue. pg-boss 12.41.0 runs on the existing Postgres, so no new stateful service. pg-boss cannot join a Prisma transaction: `send()` has no transaction handle, and a custom DB adapter would couple the queue to Prisma internals.
+**Decision:** A single `study-quality` queue with `retryLimit: 3`, backoff, a 120 s expiry, and a `study-quality-dead` dead-letter queue. Upload enqueues after the study commits, with `singletonKey: studyId`. The worker claims a study with `updateMany where qualityCheckedAt = null`, so a replay or duplicate job does no second run. Quality thresholds live in `src/lib/quality/config.ts` as placeholders; PDF quality is deferred until T-010 renders pages.
+**Consequences:** A crash between commit and `send()` strands the study in `UPLOADED` with no job, so an outbox is needed if that is ever observed. The admin page shows dead-letter counts but no re-drive action yet. Thresholds are calibrated on synthetic images only and need a real capture set plus cardiologist sign-off before launch.
+
 
