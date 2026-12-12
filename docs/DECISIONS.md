@@ -236,3 +236,12 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 **Context:** T-014 requires table-driven triage, a version on every alert, and a guard against silently changing a clinical threshold.
 **Decision:** `src/lib/triage/rules.ts` holds one ordered rule table and one `TRIAGE_THRESHOLDS` object. `evaluateTriage` applies red rules first (sensitivity beats specificity), then `unknown` for cannot-assess, low quality, or no coverage, then amber, then green. Every result carries `RULE_VERSION`. The test compares a SHA-256 of the threshold table against a value pinned to the current version, so changing a threshold fails until a new version is added and `RULE_VERSION` is bumped. Each red rule has a positive and a negative fixture; ST rules require two contiguous leads.
 **Consequences:** An alert can be traced to the table that produced it. The thresholds are placeholders copied from `REPORT_SPEC.md` and still need cardiologist sign-off; the rules that depend on rhythm or AV-block findings cannot fire until the analysis side produces those findings, so they are exercised only by fixtures for now.
+
+---
+
+## ADR-027 - Emergency gate acknowledges through the audit log
+
+**Date:** 2026-12-12 - **Status:** accepted
+**Context:** T-015 requires a blocking emergency screen whose dismissal is recorded and cannot be skipped silently. There is no report table or acknowledgement column yet.
+**Decision:** A native `<dialog>` shown with `showModal()` blocks the page, traps focus, and cancels Escape; the only exit is the acknowledge button. The server action records an `emergency.acknowledged` row through the existing append-only audit writer, scoped to the study and org. Acknowledgement state is read back from that row rather than a mutable column. Copy lives in `src/lib/emergency-copy.ts`; the English sentence is verbatim from `COMPLIANCE.md §3`, and every other launch locale is marked draft until translator and clinician sign-off.
+**Consequences:** No schema change and no way to clear the screen client-side. A report surface must call `isEmergencyAcknowledged` (T-016). The gate itself has no automated DOM test because Testing Library is not installed; the copy contract and audit behaviour are tested at the library and database level.

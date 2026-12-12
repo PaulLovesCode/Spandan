@@ -188,9 +188,9 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ---
 
-## T-015 — Critical finding flow
+## T-015 - Critical finding flow
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — blocking native-dialog emergency gate; no close button, Escape cancelled, body scroll locked. The only exit is an acknowledge action that writes an append-only `emergency.acknowledged` audit row scoped to the study and org; acknowledgement state is read back from that row. English copy is verbatim from `COMPLIANCE.md §3`, with hi/bn/ta/te/mr translations marked draft pending sign-off. 6 tests cover the copy contract and audit behaviour (ADR-027).**
 
 - Full-screen emergency interstitial, blocking other content until acknowledged.
 - "Call 108 / nearest emergency department" copy in all launch languages.

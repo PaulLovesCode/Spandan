@@ -1,3 +1,23 @@
+## 2026-12-12 — Critical finding flow
+
+**What changed**
+
+- `src/components/emergency/emergency-gate.tsx`: full-screen `<dialog>` opened with `showModal()`, so focus is trapped and the page behind is blocked. Escape is cancelled and there is no close control; the only exit is the acknowledge button.
+- `src/lib/emergency-actions.ts`: server action that requires a signed-in user and records the acknowledgement.
+- `src/lib/emergency.ts`: `recordEmergencyAcknowledgement` verifies the study belongs to the caller's org and writes an append-only `emergency.acknowledged` row; `isEmergencyAcknowledged` reads the state back.
+- `src/lib/emergency-copy.ts`: English message verbatim from `COMPLIANCE.md §3`; hi/bn/ta/te/mr copy marked draft until translator and clinician sign-off.
+- Tests: copy completeness and exact English match, fallback locale, audit row written, cross-org study refused.
+
+**Why**
+
+- T-015 / ADR-027. A red finding can no longer be dismissed silently, and every dismissal is traceable.
+
+**Still risky**
+
+- The gate is not rendered by any page yet; T-016 owns the report surface and must check `isEmergencyAcknowledged` before rendering it.
+- There is no DOM test of the dialog because Testing Library is not installed; behaviour is covered at the library and database level.
+- Translations are drafts and need native review before a consumer launch (COMPLIANCE C4).
+
 ## 2026-12-12 — Triage rules engine
 
 **What changed**
