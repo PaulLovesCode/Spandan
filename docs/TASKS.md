@@ -200,9 +200,9 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ---
 
-## T-016 — Report data contract and renderers
+## T-016 - Report data contract and renderers
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — `src/lib/report/payload.ts` is the zod-validated `ReportPayload`; a `verified` report is invalid without reviewer name, registration, and timestamp, and `cannot_assess` requires `confidence: null`. Three pure renderers (`ConsumerReport`, `ClinicReport`, `LabReport`) share one contract: triage as icon + text + sentence, unverified banner, three-column machine/AI/reviewer table, one disclaimer set from the compliance module, page number and report ID. A4 print CSS added. 18 new tests render with `renderToStaticMarkup` and lock consumer snapshots for all six locales; `cannot_assess` renders unknown with no findings, and a null measurement renders `—`, never `0`. PDF searchability, the 2 MB limit, and the QR page are T-017; self-hosted Indic fonts are T-023 (ADR-028).**
 
 - `ReportPayload` types + zod validation of the persisted JSON.
 - Three renderers from one contract: consumer, clinic, lab.

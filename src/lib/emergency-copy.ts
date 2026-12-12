@@ -1,3 +1,5 @@
+import { DISCLAIMERS } from './disclaimers'
+
 /**
  * Emergency copy. The English sentence is fixed by docs/COMPLIANCE.md §3 and is
  * reproduced verbatim; do not edit it here without editing the compliance doc.
@@ -17,8 +19,7 @@ export type EmergencyCopy = {
 export const EMERGENCY_COPY: Record<LaunchLocale, EmergencyCopy> = {
   en: {
     title: 'Possible emergency',
-    message:
-      "Possible emergency. Call 108 or go to the nearest emergency department now. Do not wait for a doctor's appointment.",
+    message: DISCLAIMERS.emergency,
     call: 'Call 108',
     acknowledge: 'I understand',
   },

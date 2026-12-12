@@ -245,3 +245,12 @@ Append-only. One entry per decision that is expensive to reverse. Status: `propo
 **Context:** T-015 requires a blocking emergency screen whose dismissal is recorded and cannot be skipped silently. There is no report table or acknowledgement column yet.
 **Decision:** A native `<dialog>` shown with `showModal()` blocks the page, traps focus, and cancels Escape; the only exit is the acknowledge button. The server action records an `emergency.acknowledged` row through the existing append-only audit writer, scoped to the study and org. Acknowledgement state is read back from that row rather than a mutable column. Copy lives in `src/lib/emergency-copy.ts`; the English sentence is verbatim from `COMPLIANCE.md §3`, and every other launch locale is marked draft until translator and clinician sign-off.
 **Consequences:** No schema change and no way to clear the screen client-side. A report surface must call `isEmergencyAcknowledged` (T-016). The gate itself has no automated DOM test because Testing Library is not installed; the copy contract and audit behaviour are tested at the library and database level.
+
+---
+
+## ADR-028 - One zod report contract, renderers tested without Testing Library
+
+**Date:** 2026-12-12 - **Status:** accepted
+**Context:** T-016 needs three renderers and a contract that cannot represent an unreviewed report as verified. Testing Library is not installed, and adding a DOM stack for three pure components would be a dependency for no user-facing gain.
+**Decision:** `src/lib/report/payload.ts` owns the zod schema, inferred types, and `isVerified`. The schema rejects a `verified` status unless the review has a name, registration number, timestamp, and `verified` decision, and rejects `cannot_assess` with a confidence value. Renderers are pure functions with no hooks, so tests call `react-dom/server.renderToStaticMarkup` in the existing node environment. Tests assert the ten renderer criteria that belong to this layer; PDF searchability/size and QR provenance belong to T-017, and per-locale snapshots lock the consumer layout until T-023 adds translations. The clinic disclaimer was corrected to the full compliance sentence, and the emergency text now comes from `DISCLAIMERS` so there is one source.
+**Consequences:** No new test dependency. A forged payload cannot render a reviewer block even if TypeScript is bypassed. Snapshot tests must be reviewed when copy changes. The renderers have no client interactivity; the emergency gate remains a separate client component that a page mounts above them.

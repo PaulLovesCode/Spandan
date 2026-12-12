@@ -1,3 +1,24 @@
+## 2026-12-12 — Report data contract and renderers
+
+**What changed**
+
+- `src/lib/report/payload.ts`: zod-validated `ReportPayload` from `REPORT_SPEC.md §1` plus `isVerified`. Verified status requires reviewer name, registration number, timestamp, and a `verified` decision; `cannot_assess` requires `confidence: null`; non-finite measurements are rejected.
+- `src/components/report/renderers.tsx`: `ConsumerReport`, `ClinicReport`, and `LabReport` over one contract. Triage carries icon, text label, and sentence (never colour alone); cannot-assess renders `unknown` with no findings list; a red flag still wins; the reviewer block renders only when verified.
+- One disclaimer set per report from `src/lib/disclaimers.ts`; the clinic copy now matches the full compliance sentence, and emergency copy reuses the same constant.
+- A4 print stylesheet in `src/app/globals.css`; page number, report ID, and language name in every footer.
+- Tests render with `react-dom/server` (no Testing Library dependency): verification rules, forged verification, cannot-assess, null measurement as `—`, footer, grayscale-safe triage, disclaimer count, print CSS, and consumer snapshots for all six launch locales.
+
+**Why**
+
+- T-016 / ADR-028. The report is the product's trust surface; the contract now makes an unreviewed report impossible to render as reviewed.
+
+**Still risky**
+
+- PDF searchability, the 2 MB limit, and QR provenance are T-017, so criteria 7-8 of `REPORT_SPEC.md §8` are not yet exercised end to end.
+- Self-hosted Indic font subsets are not in the repo; the theme falls back to system Noto (T-023).
+- Layout snapshots are English copy for six locales; translated strings do not exist yet, so they lock structure rather than translation.
+- Lab branding, accession number, barcode, and signature line are not in the payload; the lab renderer shares the clinic body until T-021.
+
 ## 2026-12-12 — Critical finding flow
 
 **What changed**

@@ -145,3 +145,30 @@
     @apply border-t border-line;
   }
 }
+
+/* Print: one A4 sheet per report page (docs/REPORT_SPEC.md §4). */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .report-page {
+    max-width: none !important;
+  }
+
+  .report-page section,
+  .report-page table,
+  .report-page details {
+    break-inside: avoid;
+  }
+}

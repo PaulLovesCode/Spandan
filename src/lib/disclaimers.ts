@@ -14,7 +14,9 @@ export const DISCLAIMERS = {
     'A qualified doctor has not reviewed this. Do not start, stop, or change any medicine ' +
     'based on this.',
 
-  clinic: 'AI-assisted analysis. Requires clinician review before it is treated as a report.',
+  clinic:
+    'AI-assisted analysis. Requires clinician review before it is treated as a report. ' +
+    "The machine's original impression is shown separately and may differ.",
 
   unverifiedLabel: 'AI-generated, not reviewed by a doctor',
 
@@ -24,12 +26,12 @@ export const DISCLAIMERS = {
 
   emergency:
     'Possible emergency. Call 108 or go to the nearest emergency department now. ' +
-    'Do not wait for a doctor’s appointment.',
+    "Do not wait for a doctor's appointment.",
 } as const
 
 export type DisclaimerKey = keyof typeof DISCLAIMERS
 
 export function verifiedBy(name: string, registration: string, at: Date): string {
   const when = at.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
-  return `Reviewed by Dr. ${name}, ${registration}, on ${when}. AI-assisted analysis; clinical judgement is the reviewing doctor’s.`
+  return `Reviewed by Dr. ${name}, ${registration}, on ${when}. AI-assisted analysis; clinical judgement is the reviewing doctor's.`
 }
