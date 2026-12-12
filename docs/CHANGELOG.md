@@ -1,3 +1,25 @@
+## 2026-12-12 — Report PDF and public QR provenance
+
+**What changed**
+
+- `src/lib/report/print.tsx` builds a standalone A4 document from the existing renderers, with the verification QR, the link, and the review status. Letter-spacing is dropped in print so PDF text extraction does not split words into single characters.
+- `src/lib/report/pdf.ts` prints it with Playwright Chromium (`playwright@1.64.0`), returns `too_large` above 2 MB, and closes the browser. `src/lib/report/artifact.ts` composes the signed token, `/v/<token>` URL, SVG QR (`uqr@0.1.3`), and PDF in one call.
+- `src/lib/report/provenance.ts` signs a strict, non-clinical record (report id, issue time, status, reviewer for verified reports, SHA-256 payload fingerprint) with HMAC-SHA256; the token is stateless and rejects tampering, extra fields, and unknown secrets. Secrets under 32 characters are refused.
+- `src/app/v/[token]/page.tsx` shows review status, reviewer, issue time, and the fingerprint only. Unknown or invalid tokens return 404. No patient, findings, or measurements.
+- `src/lib/report/hash.ts` excludes the QR token from the fingerprint, so reissuing a link does not change the clinical hash.
+
+**Why**
+
+- T-017 / ADR-030: a printed report must be verifiable without exposing clinical content. The page is a capability check, not a report viewer.
+
+**Still risky**
+
+- A browser launches per report; move to a pooled browser in the worker before bulk printing.
+- The QR page is public by design. Its token length is bounded, but rate limiting and revocation (a token denylist) are not built yet.
+- Playwright needs its browser binary on every deployment host; the Docker image does not include it yet.
+
+---
+
 ## 2026-12-12 — PDF metadata sanitiser
 
 **What changed**

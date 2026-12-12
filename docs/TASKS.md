@@ -214,7 +214,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-017 — PDF generation and QR
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — `src/lib/report/artifact.ts` turns one validated payload into a signed token, `/v/<token>` URL, SVG QR, and PDF. Printing (`print.tsx`, `pdf.ts`) builds a standalone A4 document from the existing renderers and prints it with Playwright Chromium at 14 mm margins; letter-spacing is removed in print so extracted text stays searchable. The provenance token is stateless HMAC-SHA256 over report id, issue time, status, reviewer (verified only), and a payload fingerprint; the page shows nothing clinical. A missing or short `REPORT_TOKEN_SECRET` fails closed and every token 404s. `playwright@1.64.0` and `uqr@0.1.3` pinned; a guessed token was checked against a running server (404, valid token 200 in ~1.1 s).**
 
 - HTML route → Playwright → PDF; text-searchable, < 2 MB.
 - QR token; public provenance page; no clinical content on it.
