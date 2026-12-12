@@ -80,6 +80,20 @@ describe('report payload', () => {
     expect(isVerified(payload)).toBe(true)
   })
 
+  it('accepts an overridden report as reviewed', () => {
+    const payload = make({
+      meta: { ...raw().meta, status: 'verified' },
+      review: {
+        reviewerName: 'Synthetic Rao',
+        reviewerRegNo: 'KA-00000',
+        reviewedAt: '2026-12-12T11:00:00+05:30',
+        decision: 'overridden',
+        notes: 'Rate corrected after review.',
+      },
+    })
+    expect(isVerified(payload)).toBe(true)
+  })
+
   it('rejects verified without a reviewer record', () => {
     expect(() => make({ meta: { ...raw().meta, status: 'verified' } })).toThrow(/verified report/)
   })

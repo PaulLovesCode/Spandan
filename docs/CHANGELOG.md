@@ -1,3 +1,27 @@
+## 2026-12-12 — Review queue with claim, verify, override, reject
+
+**What changed**
+
+- `/review` lists unreviewed analysis runs urgent-first, with patient, triage, finding counts, coverage and confidence. The same page shows a registration-number prompt when the signed-in reviewer has none.
+- Claiming a case creates the report row and an active assignment. A partial unique index on `review_assignment("reportId") WHERE status = 'CLAIMED'` is the lock; a racing second claim fails at the database. Only the claimant can decide or release.
+- Verify and override set `report.status = VERIFIED` with the reviewer id, registration number and timestamp. Reject leaves the report AI-only, records the reason, and closes the case. A verified report cannot be re-decided; an admin can reopen it, which is audited.
+- Override records triage and next-step before/after plus a required reason in `review_decision.changes`. The immutable AI run keeps the original values.
+- `/review/[runId]` reuses the clinic report renderer. The reviewer block is composed only for display, and the composed payload is re-validated before it can render as verified.
+- `payload.ts` now treats an `overridden` decision as reviewed (ADR-032 amends ADR-028's strict check).
+- Seed adds a synthetic clinic case with a synthetic registration number for the seeded cardiologist.
+
+**Why**
+
+- T-020 / ADR-032. A verification is only meaningful if it names a real reviewer, cannot be claimed twice, and cannot silently rewrite the AI reading.
+
+**Still risky**
+
+- Override edits the triage level and next step, not individual measurements; measurement editing needs the report editor task.
+- The queue scans the latest 200 runs and sorts in memory; a persisted severity column is the next step past that.
+- Nothing creates report rows until the first claim; the future analysis worker may pre-create them without changing this flow.
+
+---
+
 ## 2026-12-12 — Clinic patient list and study timeline
 
 **What changed**

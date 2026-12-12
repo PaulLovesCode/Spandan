@@ -248,7 +248,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-020 — Review queue
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — `/review` lists unreviewed analysis runs urgent-first; a reviewer claims a run (partial unique index prevents a second active claim), then verifies, overrides, or rejects. Verify and override set `report.status = VERIFIED` with the reviewer id and timestamp; the AI run stays untouched and an override records triage/next-step before-and-after plus the reason in `review_decision.changes`. Rejection leaves the report AI-only and closes the case. Reopening a verified report is admin-only and audited. Verification refuses without a saved registration number. The case page reuses the clinic report renderer; the AI payload is composed with the reviewer block only for display (ADR-032).**
 
 - Queue sorted by severity then age; claim/lock; verify/override/reject.
 - Reviewer edits recorded with before/after and reason.

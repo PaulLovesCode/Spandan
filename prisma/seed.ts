@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { prisma } from '../src/lib/db'
 import { withOrg } from '../src/lib/scope'
 import type { Role } from '../src/lib/roles'
+import { syntheticReportPayload } from '../src/test/fixtures/report-payload'
 
 // Synthetic seed only (docs/AGENTS.md §6). Names, references, and emails are
 // invented; the `.test` domain is reserved and cannot receive mail.
@@ -34,7 +35,14 @@ const ORGS = [
   },
 ]
 
-const USERS: { id: string; email: string; name: string; orgId: string; role: Role }[] = [
+const USERS: {
+  id: string
+  email: string
+  name: string
+  orgId: string
+  role: Role
+  registrationNumber?: string
+}[] = [
   {
     id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     email: 'doctor@example.test',
@@ -62,6 +70,8 @@ const USERS: { id: string; email: string; name: string; orgId: string; role: Rol
     name: 'Synthetic Cardiologist',
     orgId: CLINIC_ORG_ID,
     role: 'CARDIOLOGIST',
+    // Clearly synthetic, never modelled on a real practitioner (safety rule 5).
+    registrationNumber: 'SYNTHETIC-REG-0000',
   },
   {
     id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
@@ -100,6 +110,7 @@ async function main() {
         name: user.name,
         email: user.email,
         emailVerified: true,
+        registrationNumber: user.registrationNumber ?? null,
       },
     })
   }
@@ -129,7 +140,7 @@ async function main() {
         },
       })
 
-      await tx.ecgStudy.create({
+      const study = await tx.ecgStudy.create({
         data: {
           orgId: org.id,
           patientId: patient.id,
@@ -137,7 +148,40 @@ async function main() {
           inputType: 'WFDB',
           status: 'UPLOADED',
         },
+        select: { id: true },
       })
+
+      // One clinic case waiting for the seeded cardiologist (T-020). The run has
+      // no report yet: the first claim creates it, exactly like the real flow.
+      if (org.type === 'CLINIC') {
+        await tx.ecgStudy.update({
+          where: { id: study.id },
+          data: {
+            status: 'ANALYSED',
+            quality: { verdict: 'ok', reasons: [] },
+            qualityCheckedAt: new Date(),
+          },
+        })
+        const base = syntheticReportPayload()
+        await tx.analysisRun.create({
+          data: {
+            orgId: org.id,
+            studyId: study.id,
+            modelVersion: 'stub-0.1',
+            output: {
+              ...base,
+              meta: { ...base.meta, kind: 'clinic', status: 'ai_only' },
+              patient: {
+                ...base.patient,
+                displayName: patient.fullName,
+                ageYears: patient.ageYears,
+                sex: patient.sex === 'FEMALE' ? 'female' : 'male',
+                patientRef: patient.externalRef ?? 'SEED',
+              },
+            },
+          },
+        })
+      }
     })
   }
 

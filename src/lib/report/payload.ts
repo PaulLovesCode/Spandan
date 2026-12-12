@@ -96,9 +96,12 @@ export const reportPayloadSchema = z
 
     if (payload.meta.status !== 'verified') return
     const review = payload.review
+    // An override is still a reviewer-completed report: it carries the
+    // reviewer's values, not a second unreviewed draft.
     if (
       !review ||
-      review.decision !== 'verified' ||
+      review.decision === null ||
+      review.decision === 'rejected' ||
       !review.reviewerName ||
       !review.reviewerRegNo ||
       !review.reviewedAt
@@ -122,7 +125,7 @@ export function isVerified(payload: ReportPayload): boolean {
   return (
     payload.meta.status === 'verified' &&
     review !== null &&
-    review.decision === 'verified' &&
+    (review.decision === 'verified' || review.decision === 'overridden') &&
     Boolean(review.reviewerName) &&
     Boolean(review.reviewerRegNo) &&
     review.reviewedAt !== null

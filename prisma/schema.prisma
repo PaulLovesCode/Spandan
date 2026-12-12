@@ -26,9 +26,13 @@ model User {
   accounts    Account[]
   memberships Membership[]
 
-  createdPatients Patient[]        @relation("PatientCreatedBy")
-  consentsGiven   Consent[]        @relation("ConsentSubject")
-  reviews         ReviewDecision[]
+  createdPatients    Patient[]          @relation("PatientCreatedBy")
+  consentsGiven      Consent[]          @relation("ConsentSubject")
+  reviews            ReviewDecision[]
+  reportsReviewed    Report[]           @relation("ReportReviewer")
+  assignments        ReviewAssignment[]
+  // Professional credential shown only on a report the reviewer verified.
+  registrationNumber String?
 
   @@map("user")
 }
@@ -113,6 +117,8 @@ model Organisation {
   reviews      ReviewDecision[]
   files        EcgFile[]
   analysisRuns AnalysisRun[]
+  reports      Report[]
+  assignments  ReviewAssignment[]
 
   @@map("organisation")
 }
@@ -228,6 +234,7 @@ model EcgStudy {
   reviews      ReviewDecision[]
   files        EcgFile[]
   analysisRuns AnalysisRun[]
+  reports      Report[]
 
   @@index([orgId, createdAt])
   @@index([patientId, createdAt])
@@ -247,12 +254,90 @@ model AnalysisRun {
   output       Json?
   createdAt    DateTime @default(now())
 
-  org   Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  study EcgStudy     @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  org    Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  study  EcgStudy     @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  report Report?
 
   @@index([orgId, studyId, createdAt])
   @@index([orgId, createdAt])
   @@map("analysis_run")
+}
+
+// ---------- Report and review ----------
+
+enum ReportKind {
+  CONSUMER
+  CLINIC
+  LAB
+}
+
+enum ReportStatus {
+  DRAFT
+  AI_ONLY
+  VERIFIED
+}
+
+enum TriageSeverity {
+  RED
+  AMBER
+  GREEN
+  UNKNOWN
+}
+
+/**
+ * The persisted report for one analysis run (docs/ARCHITECTURE.md §3). The
+ * payload stays on the immutable run; this row carries the review state and the
+ * reviewer block, so a verified report can never be mistaken for an AI draft.
+ */
+model Report {
+  id             String         @id @default(uuid())
+  orgId          String
+  studyId        String
+  runId          String         @unique
+  kind           ReportKind
+  language       String
+  status         ReportStatus   @default(AI_ONLY)
+  triageLevel    TriageSeverity
+  reviewerUserId String?
+  verifiedAt     DateTime?
+  createdAt      DateTime       @default(now())
+
+  org         Organisation       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  study       EcgStudy           @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  run         AnalysisRun        @relation(fields: [runId], references: [id], onDelete: Cascade)
+  reviewer    User?              @relation("ReportReviewer", fields: [reviewerUserId], references: [id], onDelete: SetNull)
+  assignments ReviewAssignment[]
+
+  @@index([orgId, status, triageLevel, createdAt])
+  @@index([orgId, studyId])
+  @@map("report")
+}
+
+enum AssignmentStatus {
+  CLAIMED
+  RELEASED
+  COMPLETED
+}
+
+/**
+ * One active claim per report is enforced by a partial unique index (T-020).
+ */
+model ReviewAssignment {
+  id         String           @id @default(uuid())
+  orgId      String
+  reportId   String
+  reviewerId String
+  status     AssignmentStatus @default(CLAIMED)
+  claimedAt  DateTime         @default(now())
+  releasedAt DateTime?
+
+  org      Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  report   Report       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reviewer User         @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([orgId, status])
+  @@index([reportId])
+  @@map("review_assignment")
 }
 
 model EcgFile {
@@ -290,7 +375,10 @@ model ReviewDecision {
   studyId    String
   reviewerId String
   action     ReviewAction
+  // Required for OVERRIDE and REJECT; null on a plain VERIFY.
   notes      String?
+  // Override before/after values. The AI run stays untouched (ADR-008).
+  changes    Json?
   decidedAt  DateTime     @default(now())
 
   org      Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
