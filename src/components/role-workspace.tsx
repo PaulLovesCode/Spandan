@@ -14,6 +14,11 @@ const COPY: Record<RoutePath, { title: string; body: string; next: string }> = {
     body: 'Accessioning, bulk upload, and report verification are built in the next tasks.',
     next: 'You will be able to accession incoming studies, upload in bulk, and track which reports are waiting for a cardiologist.',
   },
+  '/lab/developer': {
+    title: 'Developer settings',
+    body: 'API keys and webhooks for this lab.',
+    next: 'Create a key, register a webhook, and read the published API document.',
+  },
   '/review': {
     title: 'Cardiologist review',
     body: 'The review queue is built in the report tasks. Nothing can be verified without a recorded decision.',

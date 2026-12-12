@@ -31,6 +31,7 @@ model User {
   reviews            ReviewDecision[]
   reportsReviewed    Report[]           @relation("ReportReviewer")
   assignments        ReviewAssignment[]
+  apiKeys            ApiKey[]           @relation("ApiKeyCreator")
   // Professional credential shown only on a report the reviewer verified.
   registrationNumber String?
 
@@ -110,15 +111,18 @@ model Organisation {
   type      OrgType
   createdAt DateTime @default(now())
 
-  memberships  Membership[]
-  patients     Patient[]
-  studies      EcgStudy[]
-  consents     Consent[]
-  reviews      ReviewDecision[]
-  files        EcgFile[]
-  analysisRuns AnalysisRun[]
-  reports      Report[]
-  assignments  ReviewAssignment[]
+  memberships        Membership[]
+  patients           Patient[]
+  studies            EcgStudy[]
+  consents           Consent[]
+  reviews            ReviewDecision[]
+  files              EcgFile[]
+  analysisRuns       AnalysisRun[]
+  reports            Report[]
+  assignments        ReviewAssignment[]
+  apiKeys            ApiKey[]
+  idempotencyRecords IdempotencyRecord[]
+  webhookEndpoints   WebhookEndpoint[]
 
   @@map("organisation")
 }
@@ -338,6 +342,66 @@ model ReviewAssignment {
   @@index([orgId, status])
   @@index([reportId])
   @@map("review_assignment")
+}
+
+// ---------- Lab API (T-021) ----------
+
+/**
+ * A hashed API key. The plaintext is shown once at creation and never stored.
+ * Lookup by `prefix` happens before an org context exists, so this table has no
+ * RLS; every query filters on `orgId` after authentication.
+ */
+model ApiKey {
+  id         String    @id @default(uuid())
+  orgId      String
+  name       String
+  prefix     String    @unique
+  hash       String    @unique
+  scopes     String[]
+  createdBy  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  org     Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  creator User?        @relation("ApiKeyCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([orgId, revokedAt])
+  @@map("api_key")
+}
+
+/**
+ * Stored response per Idempotency-Key. A status of 0 means "in progress".
+ */
+model IdempotencyRecord {
+  id             String   @id @default(uuid())
+  orgId          String
+  key            String
+  requestHash    String
+  responseStatus Int
+  responseBody   Json?
+  createdAt      DateTime @default(now())
+
+  org Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, key])
+  @@index([orgId, createdAt])
+  @@map("idempotency_record")
+}
+
+model WebhookEndpoint {
+  id        String   @id @default(uuid())
+  orgId     String
+  url       String
+  secret    String
+  events    String[]
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  org Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, active])
+  @@map("webhook_endpoint")
 }
 
 model EcgFile {

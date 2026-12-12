@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { prisma } from '../src/lib/db'
 import { withOrg } from '../src/lib/scope'
 import type { Role } from '../src/lib/roles'
@@ -11,6 +11,11 @@ const CLINIC_ORG_ID = '22222222-2222-4222-8222-222222222222'
 const CONSUMER_ORG_ID = '33333333-3333-4333-8333-333333333333'
 const INTERNAL_ORG_ID = '44444444-4444-4444-8444-444444444444'
 const CONSUMER_USER_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+
+// Dev-only API key for the seeded lab. The plaintext is printed by the seed and
+// only its hash is stored; never reuse a fixed key outside development.
+const LAB_API_KEY_PREFIX = '5eed5eed1ab0'
+const LAB_API_KEY = `spd_${LAB_API_KEY_PREFIX}_${'5eed'.repeat(12)}`
 
 const ORGS = [
   {
@@ -191,7 +196,23 @@ async function main() {
     })
   }
 
+  await prisma.apiKey.upsert({
+    where: { prefix: LAB_API_KEY_PREFIX },
+    create: {
+      orgId: LAB_ORG_ID,
+      name: 'Synthetic lab integration',
+      prefix: LAB_API_KEY_PREFIX,
+      hash: createHash('sha256').update(LAB_API_KEY).digest('hex'),
+      scopes: ['studies:write', 'studies:read'],
+    },
+    update: {
+      hash: createHash('sha256').update(LAB_API_KEY).digest('hex'),
+      revokedAt: null,
+    },
+  })
+
   console.info(`Seeded ${ORGS.length} organisations, ${USERS.length} users, synthetic data only.`)
+  console.info(`Dev lab API key: ${LAB_API_KEY}`)
 }
 
 main()

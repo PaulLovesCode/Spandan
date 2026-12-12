@@ -7,6 +7,7 @@ import type { Role } from './roles'
 export const PROTECTED_ROUTES = {
   '/clinic': ['CLINIC_DOCTOR', 'LAB_ADMIN', 'ADMIN'],
   '/lab': ['LAB_OPERATOR', 'LAB_ADMIN', 'ADMIN'],
+  '/lab/developer': ['LAB_ADMIN', 'ADMIN'],
   '/review': ['CARDIOLOGIST', 'ADMIN'],
   '/consumer': ['CONSUMER', 'ADMIN'],
   '/admin': ['ADMIN'],

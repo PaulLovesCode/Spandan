@@ -260,7 +260,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-021 — Lab API v1
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — API keys (prefix + SHA-256 hash, scopes, immediate revoke), `POST /api/v1/studies` with a required `Idempotency-Key`, `GET /api/v1/studies/{id}`, HMAC-SHA256 webhooks, and a published OpenAPI 3.1 document at `/api/v1/openapi` (ADR-033). Rate limits are documented in the contract but not enforced yet. Webhook delivery is one attempt from the worker, not retried. Webhook events are `study.quality_checked` and `study.failed` until the analysis pipeline adds `study.analysed`.**
 
 - API keys (hashed, prefixed, revocable, scoped).
 - `POST /studies` with `Idempotency-Key`; `GET` status; webhook with HMAC.

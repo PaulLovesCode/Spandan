@@ -1,3 +1,27 @@
+## 2026-12-12 — Lab API v1 with keys, idempotency, and webhooks
+
+**What changed**
+
+- Own API-key lifecycle: `spd_<prefix>_<secret>`, SHA-256 at rest, scopes `studies:write` / `studies:read`, immediate revocation, and an audited create/revoke flow at `/lab/developer` for lab admins.
+- `POST /api/v1/studies` accepts one file with `patientRef`, `patientName`, optional age and sex, and the lab's `consentVersion`. It finds or creates the patient by external ref inside the key's organisation, records consent evidence naming the key and request, sanitises the file, stores it, creates the study, and queues quality.
+- Every POST requires `Idempotency-Key`. A replay returns the original body with `Idempotent-Replayed: true` and creates nothing; a reused key with a different body is a 409.
+- `GET /api/v1/studies/{id}` returns status, quality, and the latest report state, scoped to the key's organisation.
+- Org-scoped webhook endpoints with an HMAC-SHA256 signature over `<timestamp>.<body>`, a five-minute tolerance in the sample verifier, and obvious SSRF targets refused. The worker sends `study.quality_checked` / `study.failed`.
+- OpenAPI 3.1 published at `/api/v1/openapi`; rate limits are documented in the contract.
+
+**Why**
+
+- T-021 / ADR-033. A lab must be able to integrate from the published contract without a browser session, and a retried submit must never create a second study.
+
+**Still risky**
+
+- Rate limits are documented but not enforced.
+- Webhooks are one attempt, no retry or delivery record yet.
+- Patient external-ref has no unique index, so concurrent first submissions can duplicate a patient.
+- Rate-limit and webhook-retry work, plus `study.analysed`, are the next follow-ups.
+
+---
+
 ## 2026-12-12 — Review queue with claim, verify, override, reject
 
 **What changed**

@@ -6,9 +6,9 @@ const EXPECTED: Record<Role, (keyof typeof PROTECTED_ROUTES)[]> = {
   CONSUMER: ['/consumer'],
   CLINIC_DOCTOR: ['/clinic'],
   LAB_OPERATOR: ['/lab'],
-  LAB_ADMIN: ['/clinic', '/lab'],
+  LAB_ADMIN: ['/clinic', '/lab', '/lab/developer'],
   CARDIOLOGIST: ['/review'],
-  ADMIN: ['/clinic', '/lab', '/review', '/consumer', '/admin'],
+  ADMIN: ['/clinic', '/lab', '/lab/developer', '/review', '/consumer', '/admin'],
 }
 
 describe('route access', () => {

@@ -6,6 +6,7 @@ import { writeAudit } from '../lib/audit'
 import { getObject } from '../lib/storage'
 import { assessImage } from '../lib/quality/image'
 import type { QualityReport } from '../lib/quality/assess'
+import { deliverStudyWebhook } from '../lib/webhook'
 
 const RETRY_LIMIT = 3
 
@@ -58,8 +59,8 @@ async function record(orgId: string, studyId: string, report: QualityReport): Pr
   })
 }
 
-async function recordFailure(orgId: string, studyId: string): Promise<void> {
-  await withOrg(orgId, async (tx) => {
+async function recordFailure(orgId: string, studyId: string): Promise<boolean> {
+  return withOrg(orgId, async (tx) => {
     const updated = await tx.ecgStudy.updateMany({
       where: { id: studyId, qualityCheckedAt: null },
       data: {
@@ -68,7 +69,7 @@ async function recordFailure(orgId: string, studyId: string): Promise<void> {
         qualityCheckedAt: new Date(),
       },
     })
-    if (updated.count !== 1) return
+    if (updated.count !== 1) return false
     await writeAudit(
       tx,
       { orgId, userId: null },
@@ -79,6 +80,7 @@ async function recordFailure(orgId: string, studyId: string): Promise<void> {
         meta: { stage: 'quality' },
       },
     )
+    return true
   })
 }
 
@@ -97,6 +99,7 @@ async function processStudy(job: Job<QualityJob>): Promise<void> {
       : await assessImage(await getObject(file.storageKey))
 
   await record(orgId, studyId, report)
+  await deliverStudyWebhook(orgId, 'study.quality_checked', studyId, { verdict: report.verdict })
   console.info(`[worker] quality ${studyId} ${report.verdict}`)
 }
 
@@ -113,7 +116,14 @@ async function main(): Promise<void> {
         await processStudy(job)
       } catch (error) {
         console.error('[worker] quality failed', job.data.studyId, (error as Error).message)
-        if (job.retryCount >= RETRY_LIMIT) await recordFailure(job.data.orgId, job.data.studyId)
+        if (
+          job.retryCount >= RETRY_LIMIT &&
+          (await recordFailure(job.data.orgId, job.data.studyId))
+        ) {
+          await deliverStudyWebhook(job.data.orgId, 'study.failed', job.data.studyId, {
+            reason: 'processing_failed',
+          })
+        }
         throw error
       }
     },
