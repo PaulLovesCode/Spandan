@@ -18,7 +18,7 @@ import {
 
 type PageProps = { payload: ReportPayload; page?: number; totalPages?: number }
 
-const TRIAGE_META: Record<
+export const TRIAGE_META: Record<
   TriageLevel,
   { label: string; icon: 'alert' | 'check' | 'clock'; tone: string; rule: string }
 > = {

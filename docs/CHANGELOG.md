@@ -1,3 +1,24 @@
+## 2026-12-12 — Clinic patient list and study timeline
+
+**What changed**
+
+- `/clinic` replaces the placeholder with a register form, name/reference search, a 25-row page with last study and status, and pagination. The form validates with zod, scopes the insert to the caller's org, writes a `patient.create` audit row without PHI, and opens the new patient.
+- `/clinic/patients/[id]` shows the patient's studies newest first with triage and finding severity chips (icon + word + colour), the input-quality verdict and retake reasons, and every review decision. Missing or cross-tenant ids render 404.
+- `src/lib/patients.ts` holds `listPatients` and `patientTimeline`, both through `withOrg`. A 500-patient test asserts pagination, name/reference search, a sub-second page, and zero cross-tenant rows.
+- New `analysis_run` table stores the validated report payload for the latest run; RLS scopes it by org and a trigger rejects updates (ADR-008). `studyStatusFor` is shared with the consumer history.
+
+**Why**
+
+- T-019 / ADR-031. A clinic needs one place to find a patient and see what happened to each recording, with severity never conveyed by colour alone.
+
+**Still risky**
+
+- `contains` search is an ILIKE scan; add pg_trgm before a clinic reaches a few thousand patients.
+- Timeline is capped at the latest 50 studies with no paging.
+- Nothing writes `analysis_run` yet — the analysis worker lands with T-020; the timeline shows "No analysis result yet" until then.
+
+---
+
 ## 2026-12-12 — Report PDF and public QR provenance
 
 **What changed**

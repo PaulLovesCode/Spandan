@@ -2,24 +2,10 @@ import Link from 'next/link'
 import { requireRoute } from '@/lib/guards'
 import { activeConsents } from '@/lib/consent-read'
 import { recentStudies } from '@/lib/study-read'
+import { studyStatusFor } from '@/lib/study-status'
 import { Icon } from '@/components/icons'
 
 export const metadata = { title: 'Your reports · Spandan' }
-
-const STATUS: Record<string, { label: string; badge: string }> = {
-  UPLOADED: { label: 'Queued for quality check', badge: 'badge-neutral' },
-  PROCESSING: { label: 'Checking quality', badge: 'badge-brand' },
-  QUALITY_CHECKED: { label: 'Quality checked', badge: 'badge-brand' },
-  ANALYSED: { label: 'Analysis ready · not reviewed', badge: 'badge-warn' },
-  FAILED: { label: 'Could not be processed', badge: 'badge-danger' },
-}
-
-function statusFor(study: { status: string; failureCode: string | null }) {
-  if (study.status === 'FAILED' && study.failureCode === 'quality_too_low') {
-    return { label: 'Retake needed', badge: 'badge-danger' }
-  }
-  return STATUS[study.status] ?? { label: 'Unknown status', badge: 'badge-neutral' }
-}
 
 export default async function ConsumerPage() {
   const ctx = await requireRoute('/consumer')
@@ -124,7 +110,7 @@ export default async function ConsumerPage() {
         ) : (
           <ul className="divide-y divide-line">
             {studies.map((study) => {
-              const status = statusFor(study)
+              const status = studyStatusFor(study)
               return (
                 <li
                   key={study.id}

@@ -237,7 +237,7 @@ Legend: `[P0]` must ship in MVP · `[P1]` v1 · `[BLOCK]` needs a decision or pa
 
 ## T-019 — Clinic patient list and timeline
 
-`[P0]`
+`[P0]` · **Status: done (2026-12-12) — `/clinic` lists patients newest first (25 per page) with name/reference search, last study, and status; the register form validates with zod, writes an audit row, and opens the new patient. `/clinic/patients/[id]` shows the study timeline with triage and finding severity chips (icon + word + colour), input-quality verdict, review decisions, and an honest empty state. Every query runs through `withOrg`; a test proves a 500-patient page returns under 1 s, search matches name and reference, and another tenant sees nothing. New `analysis_run` model stores the validated report payload, is RLS-scoped, and a trigger rejects updates (ADR-008). `listPatients` and `patientTimeline` are in `src/lib/patients.ts`; `studyStatusFor` is now shared with the consumer page.**
 
 - Create/search patients; list with last study and status.
 - Per-patient timeline with severity chips.
